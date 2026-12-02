@@ -8,13 +8,15 @@
     background:var(--bg,#f4fbf8); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
     font-family:'Inter',system-ui,sans-serif; font-weight:600; font-size:0.95rem; color:var(--ink,#123b2e); text-align:center; padding:24px;
   }
-  #rk-boot .rk-boot-spin{
-    width:40px; height:40px; border-radius:50%;
-    border:4px solid color-mix(in srgb, var(--teal-deep,#05846a) 25%, transparent); border-top-color:var(--teal-deep,#05846a);
-    animation:rkbootspin .8s linear infinite;
-  }
-  @keyframes rkbootspin{ to{ transform:rotate(360deg); } }
-  @media (prefers-reduced-motion:reduce){ #rk-boot .rk-boot-spin{ animation-duration:2.4s; } }
+  #rk-boot .rk-boot-spin{ width:78px; height:58px; animation:rkbootfloat 1.7s ease-in-out infinite; filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  #rk-boot .rk-boot-spin svg{ width:100%; height:100%; display:block; overflow:visible; }
+  @keyframes rkbootfloat{ 0%,100%{ transform:translateY(0) scale(1); } 50%{ transform:translateY(-8px) scale(1.07); } }
+  #rk-boot .rk-shine{ animation:rkbootshine 1.9s ease-in-out infinite; }
+  @keyframes rkbootshine{ 0%{ transform:translateX(-30px); } 60%,100%{ transform:translateX(150px); } }
+  #rk-boot .rk-sp{ animation:rkbootsp 1.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  #rk-boot .rk-sp2{ animation-delay:.7s; }
+  @keyframes rkbootsp{ 0%,100%{ opacity:.25; transform:scale(.6); } 50%{ opacity:1; transform:scale(1.15); } }
+  @media (prefers-reduced-motion:reduce){ #rk-boot .rk-boot-spin, #rk-boot .rk-shine, #rk-boot .rk-sp{ animation:none; } }
 
 </style>
 <meta charset="UTF-8">
@@ -94,12 +96,24 @@
   /* game */
   .gtop{ display:flex; justify-content:space-between; align-items:center; padding:8px 10px 0; font-size:.82rem; font-weight:700; }
   .pot{ display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px; background:rgba(242,183,5,.18); border:1px solid rgba(242,183,5,.5); }
-  .prow{ display:flex; justify-content:space-between; padding:6px 8px; min-height:74px; }
+  .prow{ display:flex; justify-content:space-between; padding:6px 8px; min-height:0; }
   .prow.bot{ align-items:flex-start; }
-  .pslot{ width:49%; display:flex; align-items:center; gap:8px; padding:6px; border-radius:14px; border:2px solid transparent; background:rgba(0,0,0,.03); }
+  .pslot{ width:100%; box-sizing:border-box; display:flex; align-items:center; gap:8px; padding:6px; border-radius:14px; border:2px solid transparent; background:rgba(0,0,0,.03); }
   .pslot.right{ flex-direction:row-reverse; text-align:right; }
   .pslot.on{ border-color:var(--sc); background:color-mix(in srgb, var(--sc) 14%, white); box-shadow:0 0 0 3px color-mix(in srgb, var(--sc) 25%, transparent); }
   .pslot.out{ opacity:.45; }
+  /* every player = a column: the name (or, during his turn, his stored numbers) + the player card.
+     Bottom players: name/numbers ABOVE the card. Top players: name/numbers BELOW the card. */
+  .pcol{ width:49%; display:flex; flex-direction:column; min-width:0; }
+  .plab{ height:26px; display:flex; align-items:center; gap:4px; padding:0 8px; min-width:0; overflow:hidden; }
+  .pcol.right .plab{ justify-content:flex-end; }
+  #row-top .plab{ margin-top:6px; }
+  #row-bot .plab{ margin-bottom:4px; }
+  .plab .pname{ max-width:100%; }
+  .plab .bchip, .plab .bchip.ro{ width:22px; height:22px; border-radius:7px; border-width:1.5px; font-size:.78rem; line-height:1; padding:0; flex-shrink:0; }
+  .plab .bchip.sel{ transform:translateY(-2px); }
+  .plab .rl{ font-size:.62rem; padding:2px 6px; margin-left:2px; white-space:nowrap; }
+  .bankrow, .msg{ display:none !important; }
   .pslot.empty{ visibility:hidden; }
   .av{ width:40px; height:40px; border-radius:50%; flex-shrink:0; border:3px solid var(--sc); background:#e8f1ee center/cover no-repeat; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; overflow:hidden; }
   .pinfo{ min-width:0; flex:1; }
@@ -145,7 +159,7 @@
   .cface.f2{ transform:rotateX(-90deg) translateZ(calc(var(--ds) / 2)); }
   .dice-royal .cface{ background:linear-gradient(145deg,#3a3a42,#0c0c10); border:2px solid #e0b050; box-shadow:inset 0 0 8px rgba(255,255,255,.14); }
   .dice-royal .cface i.on{ background:radial-gradient(circle at 35% 30%,#fff3b8,#e0b050 60%,#8a5a14); }
-  .tumble .cube3d{ animation:spin3d .3s linear infinite; }
+  .tumble .cube3d{ animation:spin3d .15s linear infinite; }
   /* the cube sits half its size behind the screen plane, so the face you look at is exactly the die size (no growing while it turns) */
   @keyframes spin3d{ from{ transform:translateZ(calc(var(--ds) / -2)) rotate3d(1,.7,.3,0deg); } to{ transform:translateZ(calc(var(--ds) / -2)) rotate3d(1,.7,.3,360deg); } }
   /* the 6 side of the die shows the Fesgo Fun celebration card */
@@ -226,6 +240,12 @@
   .wlf-btns button{ flex:1; border:none; border-radius:14px; padding:12px 10px; font-weight:800; font-size:.92rem; cursor:pointer; font-family:inherit; }
   .wlf-copy{ background: linear-gradient(160deg,#37f0b8,#06a07a); color:#fff; box-shadow: 0 4px 10px rgba(6,160,122,.45), inset 0 2px 2px rgba(255,255,255,.55); }
   .wlf-close{ background: rgba(255,255,255,.8); color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .wlf-num{ color:#4a3208; }
+  .wlf-card.gem .wlf-num{ color:#0b3a5a; }
+  .wlf-short{ color:rgba(60,35,0,.75); }
+  .wlf-card.gem .wlf-short{ color:rgba(11,58,90,.8); }
+  .wlf-copy{ background:linear-gradient(180deg,#ffd978,#d9a021); color:#2a1602; box-shadow:0 3px 0 #8a5a08, inset 0 2px 2px rgba(255,255,255,.55); }
+  .wlf-close{ background:linear-gradient(180deg,#4a3818,#2e2210); color:#f0c24a; box-shadow:0 3px 0 #1a1209, inset 0 1px 0 rgba(255,225,140,.25); }
   @keyframes wlfpop{ from{ transform: scale(.7) translateY(20px); opacity:0; } to{ transform:none; opacity:1; } }
   @keyframes wlfspin{ to{ transform: rotate(360deg); } }
 
@@ -313,7 +333,7 @@
   <link rel="stylesheet" href="theme-pages.css">
 </head>
 <body class="th-ludo">
-<div id="rk-boot"><div class="rk-boot-spin"></div><div id="rk-boot-text">Loading...</div></div>
+<div id="rk-boot"><div class="rk-boot-spin"><svg viewBox="0 0 96 72" aria-hidden="true"><defs><linearGradient id="rkg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#f2b92b"/><stop offset="1" stop-color="#b87a0a"/></linearGradient><linearGradient id="rkg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="rkc"><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z"/></clipPath></defs><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z" fill="url(#rkg1)" stroke="#7a4a00" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 17c-7 0-12 10-13 24" fill="none" stroke="#fffbe0" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"/><g clip-path="url(#rkc)"><g class="rk-shine"><rect x="-8" y="0" width="14" height="72" fill="url(#rkg2)" transform="skewX(-20)"/></g></g><rect x="22.5" y="26" width="7" height="22" rx="2" fill="#3a2308"/><rect x="15" y="33.5" width="22" height="7" rx="2" fill="#3a2308"/><circle cx="70" cy="28" r="4" fill="#ff5a78" stroke="#7a1030" stroke-width="1"/><circle cx="78" cy="36" r="4" fill="#35d07f" stroke="#0b6a3a" stroke-width="1"/><circle cx="70" cy="44" r="4" fill="#3aa0ff" stroke="#0b4a8a" stroke-width="1"/><circle cx="62" cy="36" r="4" fill="#ffd23f" stroke="#8a6200" stroke-width="1"/><rect x="40" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><rect x="50" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><path class="rk-sp" d="M86 4l1.6 4.4L92 10l-4.4 1.6L86 16l-1.6-4.4L80 10l4.4-1.6z" fill="#ffd95e"/><path class="rk-sp rk-sp2" d="M8 6l1.2 3.2L12.4 10.4 9.2 11.6 8 14.8 6.8 11.6 3.6 10.4 6.8 9.2z" fill="#ffd95e"/></svg></div><div id="rk-boot-text">Loading...</div></div>
 <script>
 
   // Boot overlay: covers the page's placeholder markup (default theme, "ID: 000000", empty lists, demo seats)
@@ -427,6 +447,7 @@
 <script src="session-guard.js"></script>
 <script src="room-keeper.js"></script>
 <script src="wallet.js"></script>
+<script src="frames.js"></script>
 <script src="text-policy.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
 <script>
@@ -497,7 +518,7 @@
     return [7.5 + dy, 7.5 + dx];
   }
   function toast(t){ const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
-  function say(t){ $('msg').textContent = t || ''; }
+  function say(t){ /* status lines (Captured, Computer is playing, ...) are switched off on purpose */ }
   function goHome(){ location.href = 'home.html'; }
   function errText(e){ return (e && e.message) ? e.message.replace(/^.*?:\s*/, '') : 'Something went wrong. Try again.'; }
   async function rpc(name, args){
@@ -1222,16 +1243,17 @@
     if(selNum && (!m[selNum] || !selUser)) selNum = null;       // a number I did not pick myself is chosen again every time
     if(!selNum && keys.length === 1) selNum = +keys[0];
   }
-  function renderBank(st){
-    const el = $('bankrow'); if(!el) return;
-    const bank = st.bank || [];
-    if(st.status !== 'playing' || (!bank.length && !(st.rolls_left > 1))){ el.innerHTML = ''; return; }
-    const mine = st.turn_seat === st.my_seat, m = st.legal_map || {};
-    const who = st.players.find(p => p.seat === st.turn_seat);
-    const lab = mine ? 'Your numbers' : esc(who ? (who.is_bot ? 'Computer' : who.name) : '') + ': ';
-    const chips = bank.map(n => '<button class="bchip ' + (mine ? '' : 'ro ') + (mine && selNum === n ? 'sel ' : '') + (m[n] ? '' : 'dim') + '"' + (mine && m[n] ? ' onclick="pickNum(' + n + ')"' : '') + '>' + n + '</button>').join('');
-    const rl = st.rolls_left > 0 ? '<span class="rl">Throws left: <b>' + st.rolls_left + '</b></span>' : '';
-    el.innerHTML = (bank.length ? '<span class="bl">' + lab + '</span>' + chips : '') + rl;
+  function renderBank(st){           // the name line of each player: his name, or (during his turn) his stored numbers
+    const playing = st.status === 'playing', m = st.legal_map || {};
+    st.players.forEach(p => {
+      const el = $('lab-' + p.seat); if(!el) return;
+      const mine = p.seat === st.my_seat, turn = playing && st.turn_seat === p.seat;
+      const bank = turn ? (st.bank || []) : [];
+      if(!bank.length){ el.innerHTML = '<span class="pname">' + esc(p.is_bot ? 'Bot' : p.name) + (mine ? ' (you)' : '') + '</span>'; return; }
+      const chips = bank.map(n => '<button class="bchip ' + (mine ? '' : 'ro ') + (mine && selNum === n ? 'sel ' : '') + (m[n] ? '' : 'dim') + '"' + (mine && m[n] ? ' onclick="pickNum(' + n + ')"' : '') + '>' + n + '</button>').join('');
+      const rl = st.rolls_left > 0 ? '<span class="rl">Throws: <b>' + st.rolls_left + '</b></span>' : '';
+      el.innerHTML = chips + rl;
+    });
   }
   function pickNum(n){
     if(!G || G.status !== 'playing' || G.turn_seat !== G.my_seat || !((G.legal_map || {})[n])) return;
@@ -1243,7 +1265,7 @@
   function renderPlayers(st){
     const mk = q => {
       const p = st.players.find(x => slotOf(x.seat) === q);
-      if(!p) return '<div class="pslot empty"></div>';
+      if(!p) return '<div class="pcol"><div class="pslot empty"></div></div>';
       const sc = seatColors()[p.seat], right = (q === 1 || q === 2);
       const av = p.avatar_url ? 'background-image:url(\'' + esc(p.avatar_url) + '\')' : 'background:' + sc;
       const isTurn = st.status === 'playing' && st.turn_seat === p.seat;
@@ -1252,14 +1274,18 @@
       const canRoll = isTurn && st.phase === 'roll' && mineSeat;
       const showDie = mineSeat || isTurn;                  // my own dice is always there, the others' only while they play
       const face = isTurn && st.dice ? st.dice : 6;        // the front shows 6 until a number is thrown
-      return '<div class="pslot ' + (right ? 'right ' : '') + (isTurn ? 'on ' : '') + (p.status === 'out' ? 'out' : '') + '" style="--sc:' + sc + '"' + (p.user_id ? ' data-uid="' + p.user_id + '"' : '') + ' id="slot-' + p.seat + '">' +
-        '<div class="av" style="' + av + '">' + (p.avatar_url ? '' : esc((nm || '?').charAt(0).toUpperCase())) + '</div>' +
-        '<div class="pinfo"><div class="pname">' + esc(nm) + (p.seat === st.my_seat ? ' (you)' : '') + '</div><div class="ptimer"><i id="tm-' + p.seat + '"></i></div><div class="pwarn">' + (p.status === 'out' ? 'out' : (p.missed ? 'missed ' + p.missed + '/3' : '')) + '</div></div>' +
+      const bottomRow = (q === 2 || q === 3);
+      const lab = '<div class="plab" id="lab-' + p.seat + '"></div>';
+      const slot = '<div class="pslot ' + (right ? 'right ' : '') + (isTurn ? 'on ' : '') + (p.status === 'out' ? 'out' : '') + '" style="--sc:' + sc + '"' + (p.user_id ? ' data-uid="' + p.user_id + '"' : '') + ' id="slot-' + p.seat + '">' +
+        '<div class="av"' + (p.user_id ? ' data-fr="' + p.user_id + '"' : '') + ' style="' + av + '">' + (p.avatar_url ? '' : esc((nm || '?').charAt(0).toUpperCase())) + '</div>' +
+        '<div class="pinfo"><div class="ptimer"><i id="tm-' + p.seat + '"></i></div><div class="pwarn">' + (p.status === 'out' ? 'out' : (p.missed ? 'missed ' + p.missed + '/3' : '')) + '</div></div>' +
         ((!mineSeat && !p.is_bot && p.user_id) ? '<button class="pspk" onclick="togglePeer(\'' + p.user_id + '\')" aria-label="Mute this player"><svg class="son" viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><svg class="soff" viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.5 2.5V12zM19 12a7 7 0 0 1-.9 3.4l1.5 1.5A9 9 0 0 0 21 12a9 9 0 0 0-7-8.8v2.1A7 7 0 0 1 19 12zM4.3 3 3 4.3 7.7 9H3v6h4l5 5v-6.7l4.2 4.2c-.7.5-1.4.9-2.2 1.1v2.1a9 9 0 0 0 3.6-1.7l2.1 2.1 1.3-1.3L4.3 3zM12 4 9.9 6.1 12 8.2V4z"/></svg></button>' : '') +
         '<div id="die-' + p.seat + '" class="dbox ' + (mineSeat ? 'mine ' : '') + (showDie ? '' : 'ghost ') + (canRoll ? 'go' : '') + '" ' + (canRoll ? 'onclick="rollMine()"' : '') + '>' + cubeHtml(face, !!rolling[p.seat]) + '</div></div>';
+      return '<div class="pcol' + (right ? ' right' : '') + '">' + (bottomRow ? lab + slot : slot + lab) + '</div>';
     };
     $('row-top').innerHTML = mk(0) + mk(1);
     $('row-bot').innerHTML = mk(3) + mk(2);
+    renderBank(st);
     paintVoice();
   }
   function renderPot(st){ $('pot').innerHTML = st.practice ? 'Practice' : (Wallet.coinSvg + ' Pot ' + Wallet.short(st.pot)); }
@@ -1275,11 +1301,12 @@
   // ---------------------------------------------------------------- my actions
   let acting = false;
   async function rollMine(){
-    if(acting || !G || G.turn_seat !== G.my_seat || G.phase !== 'roll') return;
+    if(acting || pumping || queue.length || !G || G.status !== 'playing' || G.turn_seat !== G.my_seat || G.phase !== 'roll') return;
+    if(rolling[G.my_seat]) return;                                  // a roll is already spinning: a second tap does nothing
     acting = true; selNum = null; selUser = false;
     const seat = G.my_seat; rolling[seat] = true; rollStart[seat] = Date.now(); paintDie(seat, G.dice || 6, true);
     try{ ingest(await rpc('ludo_roll', { p_game: gameId })); }
-    catch(e){ toast(errText(e)); rolling[seat] = false; if(G) renderPlayers(G); refresh(); }
+    catch(e){ if(!/not your turn/i.test(errText(e))) toast(errText(e)); rolling[seat] = false; if(G) renderPlayers(G); refresh(); }
     acting = false;
   }
   async function tapToken(seat, idx){

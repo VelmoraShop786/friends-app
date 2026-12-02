@@ -9,13 +9,15 @@
     background:var(--bg,#f4fbf8); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
     font-family:'Inter',system-ui,sans-serif; font-weight:600; font-size:0.95rem; color:var(--ink,#123b2e); text-align:center; padding:24px;
   }
-  #rk-boot .rk-boot-spin{
-    width:40px; height:40px; border-radius:50%;
-    border:4px solid color-mix(in srgb, var(--teal-deep,#05846a) 25%, transparent); border-top-color:var(--teal-deep,#05846a);
-    animation:rkbootspin .8s linear infinite;
-  }
-  @keyframes rkbootspin{ to{ transform:rotate(360deg); } }
-  @media (prefers-reduced-motion:reduce){ #rk-boot .rk-boot-spin{ animation-duration:2.4s; } }
+  #rk-boot .rk-boot-spin{ width:78px; height:58px; animation:rkbootfloat 1.7s ease-in-out infinite; filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  #rk-boot .rk-boot-spin svg{ width:100%; height:100%; display:block; overflow:visible; }
+  @keyframes rkbootfloat{ 0%,100%{ transform:translateY(0) scale(1); } 50%{ transform:translateY(-8px) scale(1.07); } }
+  #rk-boot .rk-shine{ animation:rkbootshine 1.9s ease-in-out infinite; }
+  @keyframes rkbootshine{ 0%{ transform:translateX(-30px); } 60%,100%{ transform:translateX(150px); } }
+  #rk-boot .rk-sp{ animation:rkbootsp 1.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  #rk-boot .rk-sp2{ animation-delay:.7s; }
+  @keyframes rkbootsp{ 0%,100%{ opacity:.25; transform:scale(.6); } 50%{ opacity:1; transform:scale(1.15); } }
+  @media (prefers-reduced-motion:reduce){ #rk-boot .rk-boot-spin, #rk-boot .rk-shine, #rk-boot .rk-sp{ animation:none; } }
 </style>
 
 <meta charset="UTF-8">
@@ -423,7 +425,6 @@
   /* ================= Fesgo Fun look: ONE full page in the colours of the logo (deep violet / blue with gold, pink and cyan glow) =================
      Fixed colours on purpose: the owner's in-app theme colours must not change this page. */
   #rk-boot{ background:#1d0e75 !important; color:#fff !important; }
-  #rk-boot .rk-boot-spin{ border-color:rgba(255,255,255,.25) !important; border-top-color:#ffd84d !important; }
   /* the gradient sits on <html> so it covers the whole screen (never a card on a different coloured page) */
   html{ background: #1d0e75 linear-gradient(165deg, #6a12d8 0%, #3b13b4 28%, #14208f 62%, #0d0a4f 100%) no-repeat !important; background-size:100% 100% !important; min-height:100%; }
   body{
@@ -506,7 +507,7 @@
 </style>
 </head>
 <body>
-<div id="rk-boot"><div class="rk-boot-spin"></div><div id="rk-boot-text">Loading...</div></div>
+<div id="rk-boot"><div class="rk-boot-spin"><svg viewBox="0 0 96 72" aria-hidden="true"><defs><linearGradient id="rkg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#f2b92b"/><stop offset="1" stop-color="#b87a0a"/></linearGradient><linearGradient id="rkg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="rkc"><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z"/></clipPath></defs><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z" fill="url(#rkg1)" stroke="#7a4a00" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 17c-7 0-12 10-13 24" fill="none" stroke="#fffbe0" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"/><g clip-path="url(#rkc)"><g class="rk-shine"><rect x="-8" y="0" width="14" height="72" fill="url(#rkg2)" transform="skewX(-20)"/></g></g><rect x="22.5" y="26" width="7" height="22" rx="2" fill="#3a2308"/><rect x="15" y="33.5" width="22" height="7" rx="2" fill="#3a2308"/><circle cx="70" cy="28" r="4" fill="#ff5a78" stroke="#7a1030" stroke-width="1"/><circle cx="78" cy="36" r="4" fill="#35d07f" stroke="#0b6a3a" stroke-width="1"/><circle cx="70" cy="44" r="4" fill="#3aa0ff" stroke="#0b4a8a" stroke-width="1"/><circle cx="62" cy="36" r="4" fill="#ffd23f" stroke="#8a6200" stroke-width="1"/><rect x="40" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><rect x="50" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><path class="rk-sp" d="M86 4l1.6 4.4L92 10l-4.4 1.6L86 16l-1.6-4.4L80 10l4.4-1.6z" fill="#ffd95e"/><path class="rk-sp rk-sp2" d="M8 6l1.2 3.2L12.4 10.4 9.2 11.6 8 14.8 6.8 11.6 3.6 10.4 6.8 9.2z" fill="#ffd95e"/></svg></div><div id="rk-boot-text">Loading...</div></div>
 <script>
   // Boot overlay: covers the page's placeholder markup (default theme, "ID: 000000", empty lists, demo seats)
   // until the page itself calls rkReveal() once it has applied real (cached or live) data. A safety timer reveals

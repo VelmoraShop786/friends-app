@@ -9,13 +9,15 @@
     background:var(--bg,#f4fbf8); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
     font-family:'Inter',system-ui,sans-serif; font-weight:600; font-size:0.95rem; color:var(--ink,#123b2e); text-align:center; padding:24px;
   }
-  #rk-boot .rk-boot-spin{
-    width:40px; height:40px; border-radius:50%;
-    border:4px solid color-mix(in srgb, var(--teal-deep,#05846a) 25%, transparent); border-top-color:var(--teal-deep,#05846a);
-    animation:rkbootspin .8s linear infinite;
-  }
-  @keyframes rkbootspin{ to{ transform:rotate(360deg); } }
-  @media (prefers-reduced-motion:reduce){ #rk-boot .rk-boot-spin{ animation-duration:2.4s; } }
+  #rk-boot .rk-boot-spin{ width:78px; height:58px; animation:rkbootfloat 1.7s ease-in-out infinite; filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  #rk-boot .rk-boot-spin svg{ width:100%; height:100%; display:block; overflow:visible; }
+  @keyframes rkbootfloat{ 0%,100%{ transform:translateY(0) scale(1); } 50%{ transform:translateY(-8px) scale(1.07); } }
+  #rk-boot .rk-shine{ animation:rkbootshine 1.9s ease-in-out infinite; }
+  @keyframes rkbootshine{ 0%{ transform:translateX(-30px); } 60%,100%{ transform:translateX(150px); } }
+  #rk-boot .rk-sp{ animation:rkbootsp 1.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  #rk-boot .rk-sp2{ animation-delay:.7s; }
+  @keyframes rkbootsp{ 0%,100%{ opacity:.25; transform:scale(.6); } 50%{ opacity:1; transform:scale(1.15); } }
+  @media (prefers-reduced-motion:reduce){ #rk-boot .rk-boot-spin, #rk-boot .rk-shine, #rk-boot .rk-sp{ animation:none; } }
 </style>
 
 <meta charset="UTF-8">
@@ -432,6 +434,8 @@ html, body{ overscroll-behavior-y: contain; }
     text-align:center;
   }
   .seat-menu-actions{ display:flex; gap:10px; }
+  .seat-menu-actions.col{ flex-direction:column; max-height:64vh; overflow-y:auto; }
+  .seat-menu-actions.col button{ flex:none; width:100%; }
   .seat-menu-actions button{
     flex:1;
     border:none;
@@ -771,6 +775,49 @@ html, body{ overscroll-behavior-y: contain; }
   .emoji-tab{ flex:none; width:96px; height:56px; border:0; background:none; font-size:30px; cursor:pointer; opacity:.55; font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif; }
   .emoji-tab.on{ background:#1f313c; opacity:1; }
   .em-sp{ display:block; background-image:url('emoji-atlas.webp'); background-repeat:no-repeat; background-size:700% 600%; pointer-events:none; }
+  /* ---- gifts: bottom sheet and the animation everybody in the room sees ---- */
+  .gift-back{ position:fixed; inset:0; z-index:92; display:none; align-items:flex-end; background:rgba(0,0,0,.45); }
+  .gift-back.show{ display:flex; }
+  .gift-sheet{ width:100%; max-height:78vh; display:flex; flex-direction:column; background:linear-gradient(180deg,#2c1f0d,#1a1209); border-radius:22px 22px 0 0; border-top:1px solid rgba(240,194,74,.55); color:#f8ecd0; box-shadow:0 -6px 24px rgba(0,0,0,.5); padding-bottom:env(safe-area-inset-bottom,0px); }
+  .gift-sheet .emoji-handle{ background:#6b5530; }
+  .gift-top{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:2px 16px 6px; }
+  .gift-title{ font-weight:800; font-size:1.05rem; color:#f0c24a; }
+  .gift-bal{ display:flex; gap:8px; align-items:center; font-weight:700; font-size:.85rem; }
+  .gift-bal span{ display:inline-flex; align-items:center; gap:4px; background:#3a2b14; border:1px solid rgba(240,194,74,.35); border-radius:12px; padding:3px 8px; }
+  .gift-to{ flex:none; display:flex; gap:10px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:6px 14px 10px; }
+  .gift-who{ flex:none; width:58px; border:0; background:none; color:#f8ecd0; display:flex; flex-direction:column; align-items:center; gap:3px; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; opacity:.8; }
+  .gift-who .gw-av{ width:44px; height:44px; border-radius:50%; overflow:hidden; border:2px solid transparent; background:#3a2b14; display:flex; align-items:center; justify-content:center; font-weight:700; color:#f0c24a; }
+  .gift-who .gw-av img{ width:100%; height:100%; object-fit:cover; }
+  .gift-who .gw-nm{ font-size:.68rem; font-weight:600; max-width:58px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gift-who.on{ opacity:1; }
+  .gift-who.on .gw-av{ border-color:#f0c24a; box-shadow:0 0 10px rgba(240,194,74,.7); }
+  .gift-empty{ padding:10px 6px; color:#c4ab78; font-size:.88rem; }
+  .gift-grid{ overflow-y:auto; -webkit-overflow-scrolling:touch; display:grid; grid-template-columns:repeat(4,1fr); gap:10px 6px; padding:6px 12px 12px; flex:1 1 auto; min-height:150px; }
+  .gift-item{ border:1.5px solid transparent; background:rgba(255,255,255,.04); border-radius:14px; color:#f8ecd0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px 6px; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .gift-item img{ width:58px; height:58px; object-fit:contain; }
+  .gift-item .gi-nm{ font-size:.74rem; font-weight:700; }
+  .gift-item .gf-price{ display:inline-flex; align-items:center; gap:3px; font-size:.78rem; font-weight:800; color:#ffe08a; }
+  .gift-item.on{ border-color:#f0c24a; background:rgba(240,194,74,.14); box-shadow:0 0 12px rgba(240,194,74,.35); }
+  .gift-foot{ flex:none; padding:8px 14px 14px; border-top:1px solid rgba(240,194,74,.25); }
+  .gift-send{ width:100%; border:0; border-radius:14px; padding:13px; font:800 1rem Inter,system-ui,sans-serif; color:#2a1602; background:linear-gradient(180deg,#ffd978,#d9a021); box-shadow:0 3px 0 #8a5a08; cursor:pointer; }
+  .gift-send:disabled{ opacity:.45; box-shadow:none; }
+  /* a line that slides from the right edge to the left edge between the seats and the welcome line */
+  .gift-strip{ position:relative; height:0; overflow:hidden; margin:0; transition:height .25s ease; pointer-events:none; }
+  .gift-strip.on{ height:32px; }
+  .gs-pill{ position:absolute; top:3px; left:0; white-space:nowrap; background:linear-gradient(180deg,rgba(58,43,20,.96),rgba(36,26,14,.96)); border:1px solid rgba(240,194,74,.6); color:#f8ecd0; border-radius:14px; padding:4px 12px; font-weight:700; font-size:.82rem; will-change:transform; }
+  .gs-pill b{ color:#f0c24a; }
+  /* "X entered the room": a line above the welcome banner; tap it to welcome him (@name goes into the message box) */
+  .join-strip{ position:relative; height:0; overflow:hidden; margin:0; transition:height .25s ease; }
+  .join-strip.on{ height:40px; }
+  .join-pill{ position:absolute; left:14px; top:4px; max-width:calc(100% - 28px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-sizing:border-box; background:linear-gradient(90deg,rgba(122,43,184,.96),rgba(74,26,120,.6)); border-radius:16px; padding:6px 18px; color:#fff; font-weight:700; font-size:.92rem; cursor:pointer; transform:translateX(-110%); }
+  .join-pill b{ font-weight:800; }
+  /* @mentions in the chat */
+  .mention{ background:#ffe45c; color:#2a1602; border-radius:5px; padding:0 5px; font-weight:700; }
+  .bubble.mentioned{ border:1.5px solid rgba(240,194,74,.9); background:rgba(122,84,10,.5); box-shadow:0 0 10px rgba(240,194,74,.3); }
+  /* the big animation of the car gifts */
+  #gift-fx{ position:fixed; inset:0; z-index:95; pointer-events:none; display:flex; align-items:center; justify-content:center; }
+  #gift-fx img{ width:min(100vw,620px); height:auto; filter:drop-shadow(0 6px 14px rgba(0,0,0,.45)); transition:opacity .3s ease; }
+
   .emoji-item .em-sp{ width:58px; height:58px; }
   .emoji-tab .em-sp{ width:34px; height:34px; margin:0 auto; }
   .seat-circle{ position:relative; }
@@ -814,7 +861,8 @@ html, body{ overscroll-behavior-y: contain; }
   #emoji-btn{ background: linear-gradient(160deg,#ffe36e,#ff9a1f); color:#6b3200; }
   #emoji-btn svg{ filter:none; }
   .composer .send-btn{ background: linear-gradient(160deg,#37f0b8,#06a07a); box-shadow: 0 4px 12px rgba(6,214,160,.55), inset 0 2px 2px rgba(255,255,255,.60), inset 0 -3px 5px rgba(0,0,0,.22); }
-  #gift-btn{ background: linear-gradient(160deg,#ff8fc5,#e8244f); }
+  #gift-btn{ background: linear-gradient(160deg,#c9a0ff,#7a3ff0); }
+  #gift-btn svg{ filter:none; }
   .composer input[type=text]{
     background: linear-gradient(180deg,#ffffff,#eef3f6); border-radius:22px; padding:11px 15px;
     box-shadow: inset 0 2px 4px rgba(0,0,0,.18), 0 0 0 1px rgba(255,255,255,.35);
@@ -926,7 +974,7 @@ html, body{ overscroll-behavior-y: contain; }
   <link rel="stylesheet" href="theme-pages.css">
 </head>
 <body class="th-room">
-<div id="rk-boot"><div class="rk-boot-spin"></div><div id="rk-boot-text">Loading...</div></div>
+<div id="rk-boot"><div class="rk-boot-spin"><svg viewBox="0 0 96 72" aria-hidden="true"><defs><linearGradient id="rkg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#f2b92b"/><stop offset="1" stop-color="#b87a0a"/></linearGradient><linearGradient id="rkg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="rkc"><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z"/></clipPath></defs><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z" fill="url(#rkg1)" stroke="#7a4a00" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 17c-7 0-12 10-13 24" fill="none" stroke="#fffbe0" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"/><g clip-path="url(#rkc)"><g class="rk-shine"><rect x="-8" y="0" width="14" height="72" fill="url(#rkg2)" transform="skewX(-20)"/></g></g><rect x="22.5" y="26" width="7" height="22" rx="2" fill="#3a2308"/><rect x="15" y="33.5" width="22" height="7" rx="2" fill="#3a2308"/><circle cx="70" cy="28" r="4" fill="#ff5a78" stroke="#7a1030" stroke-width="1"/><circle cx="78" cy="36" r="4" fill="#35d07f" stroke="#0b6a3a" stroke-width="1"/><circle cx="70" cy="44" r="4" fill="#3aa0ff" stroke="#0b4a8a" stroke-width="1"/><circle cx="62" cy="36" r="4" fill="#ffd23f" stroke="#8a6200" stroke-width="1"/><rect x="40" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><rect x="50" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><path class="rk-sp" d="M86 4l1.6 4.4L92 10l-4.4 1.6L86 16l-1.6-4.4L80 10l4.4-1.6z" fill="#ffd95e"/><path class="rk-sp rk-sp2" d="M8 6l1.2 3.2L12.4 10.4 9.2 11.6 8 14.8 6.8 11.6 3.6 10.4 6.8 9.2z" fill="#ffd95e"/></svg></div><div id="rk-boot-text">Loading...</div></div>
 <script>
   // Boot overlay: covers the page's placeholder markup until the page has applied REAL (cached or live) data and calls rkReveal().
   // If the real data cannot be loaded (slow or broken internet, a failed request) the page is NEVER revealed with its placeholder
@@ -1078,10 +1126,11 @@ html, body{ overscroll-behavior-y: contain; }
   </div>
 
   <div class="profile-modal" id="profile-modal">
-    <div class="profile-modal-header">
+    <div class="profile-modal-header" style="display:flex; align-items:center; justify-content:space-between;">
       <button class="icon-btn pro-keep" onclick="closeProfileModal()" title="Back">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
+      <button type="button" class="icon-btn pro-keep" id="profile-mention-btn" onclick="mentionFromProfile()" title="Mention in the chat" style="font-weight:800; font-size:1.25rem;">@</button>
     </div>
     <div class="profile-modal-body">
       <div class="profile-modal-avatar" id="profile-modal-avatar">A</div>
@@ -1094,6 +1143,7 @@ html, body{ overscroll-behavior-y: contain; }
       </span>
       <div class="pf-pills" id="profile-modal-pills" style="display:none;"></div>
       <div class="pf-bio" id="profile-modal-bio" style="display:none;"></div>
+      <div class="gf-sec" id="profile-modal-gifts" style="display:none;"></div>
       <div class="sf-actions" id="profile-modal-safety"></div>
       <div class="profile-role" id="profile-role"></div>
       <div class="profile-actions" id="profile-actions"></div>
@@ -1145,6 +1195,8 @@ html, body{ overscroll-behavior-y: contain; }
     </div>
   </div>
 
+  <div class="gift-strip" id="gift-strip"></div>
+  <div class="join-strip" id="join-strip"></div>
   <div class="banner" id="room-banner">Welcome 🌿 Please be kind and respect each other while talking.</div>
   <div class="announce-box" id="room-announce">
     <div class="announce-title">Announcement:</div>
@@ -1179,8 +1231,8 @@ html, body{ overscroll-behavior-y: contain; }
       <button class="send-btn" onclick="sendText()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
       </button>
-      <button class="icon-btn-light" id="gift-btn" title="Gifts" onclick="showToast('Gifts are coming soon')">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8v13"/><path d="M12 8H8.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8z"/><path d="M12 8h3.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8z"/></svg>
+      <button class="icon-btn-light" id="gift-btn" title="Gifts" onclick="openGiftSheet()">
+        <svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="14" width="24" height="14" rx="2.5" fill="#e8244f"/><rect x="2.5" y="10" width="27" height="6.5" rx="2" fill="#ff5a78"/><rect x="14" y="10" width="4" height="18" fill="#ffd23f"/><path d="M16 10C14.5 5.5 8.5 4 7.6 6.8 6.8 9.4 12 10 16 10zM16 10c1.5-4.5 7.5-6 8.4-3.2C25.2 9.4 20 10 16 10z" fill="#ffd23f" stroke="#e0a100" stroke-width=".9" stroke-linejoin="round"/></svg>
       </button>
     </div>
   </div>
@@ -1222,6 +1274,16 @@ html, body{ overscroll-behavior-y: contain; }
     </div>
   </div>
 
+  <div class="gift-back" id="gift-back" onclick="if(event.target === this) closeGiftSheet()">
+    <div class="gift-sheet" role="dialog" aria-label="Send gift">
+      <div class="emoji-handle"></div>
+      <div class="gift-top"><span class="gift-title">Send gift</span><span class="gift-bal" id="gift-bal"></span></div>
+      <div class="gift-to" id="gift-to"></div>
+      <div class="gift-grid" id="gift-grid"></div>
+      <div class="gift-foot"><button type="button" class="gift-send" id="gift-send" onclick="doSendGift()" disabled>Send</button></div>
+    </div>
+  </div>
+  <div id="gift-fx"></div>
   <div class="toast" id="toast"></div>
 </div>
 
@@ -1234,6 +1296,7 @@ html, body{ overscroll-behavior-y: contain; }
 <script src="frames.js"></script>
 <script src="session-guard.js"></script>
 <script src="levels.js"></script>
+<script src="gifts.js"></script>
 <script src="room-level.js"></script>
 <script src="image-editor.js"></script>
 <script src="room-keeper.js"></script>
@@ -1422,12 +1485,20 @@ html, body{ overscroll-behavior-y: contain; }
     // A person leaving THIS screen (Keep, or closing the website) no longer frees their seat by itself:
     // Keep must keep the seat, and a closed website is cleaned up by the server after its heartbeat stops.
     // Only if the server-side presence SQL is missing do we fall back to the old behaviour.
+    let presenceReady = false; const lastJoinShown = {};
+    channel.on('presence', { event: 'join' }, ({ key, newPresences }) => {   // somebody entered the room (the people already there are ignored for the first seconds)
+      if(!presenceReady || key === currentUser.id) return;
+      const e = newPresences && newPresences[0]; if(!e || !e.name) return;
+      const now = Date.now(); if(lastJoinShown[key] && now - lastJoinShown[key] < 90000) return;   // a short reconnect is not a new visit
+      lastJoinShown[key] = now; showJoinNotice(e.name);
+    });
     channel.on('presence', { event: 'leave' }, ({ key }) => {
       if(!serverPresenceOk) clearSeatForUser(key);
     });
     channel.subscribe(async (status) => {
       if(status === 'SUBSCRIBED'){
         await channel.track({ id: currentUser.id, name: currentProfile.name, avatar_url: currentProfile.avatar_url || null, id_number: currentProfile.id_number });
+        setTimeout(() => { presenceReady = true; }, 2500);
       }
     });
   }
@@ -1535,6 +1606,7 @@ html, body{ overscroll-behavior-y: contain; }
   let profileViewToken = 0;
   function showProfile(p){
     currentProfileView = p;
+    document.getElementById('profile-mention-btn').style.display = (p.userId && currentUser && p.userId === currentUser.id) ? 'none' : '';
     document.getElementById('profile-modal-avatar').innerHTML = avatarHtml(p.avatarUrl, p.initial);
     { const pmAv = document.getElementById('profile-modal-avatar'); pmAv.removeAttribute('data-fr'); if(p.userId) pmAv.setAttribute('data-fr', p.userId); }   // their frame
     document.getElementById('profile-modal-name').textContent = p.name;
@@ -1542,6 +1614,7 @@ html, body{ overscroll-behavior-y: contain; }
     // flag + gender + birthday pills and the bio (fetched fresh; the row above is already on screen)
     const pillsEl = document.getElementById('profile-modal-pills'), bioEl = document.getElementById('profile-modal-bio');
     ProfileExtras.render(pillsEl, bioEl, null);
+    Gifts.renderProfile(document.getElementById('profile-modal-gifts'), p.userId);   // the gifts this person received (picture + how many)
     Safety.renderButtons(document.getElementById('profile-modal-safety'), { userId: p.userId, name: p.name, roomId: ROOM_ID });   // Block + Report (hidden on your own profile)
     const viewToken = ++profileViewToken;
     ProfileExtras.load({ userId: p.userId, idNumber: p.id }).then(extras => {
@@ -1892,7 +1965,8 @@ html, body{ overscroll-behavior-y: contain; }
   }
 
   // KEEP: leave this screen but stay in the room — seat, presence and chat are all kept.
-  async function confirmKeep(){
+  async function confirmKeep(targetUrl){
+    const goTo = (typeof targetUrl === 'string' && targetUrl) ? targetUrl : 'home.html';   // the floating Back ball sends the page you came from
     // Inside the app shell the room stays alive after Keep: voice keeps working on every page
     // (on a seat: you talk and hear everyone; not on a seat: you only hear). Outside the shell the old behaviour applies.
     if(!EMBED) leavingRoom = true;                        // stop voice from reconnecting
@@ -1907,9 +1981,9 @@ html, body{ overscroll-behavior-y: contain; }
         name: lastRoom?.name || document.getElementById('room-title-display').textContent,
         picture: lastRoom?.picture_url || '',
         seat: mySeat >= 0 ? mySeat + 1 : null
-      }, 'home.html');
+      }, goTo);
     } else {
-      location.href = 'home.html';
+      location.href = goTo;
     }
   }
 
@@ -2050,6 +2124,7 @@ html, body{ overscroll-behavior-y: contain; }
   // page and Manage room. The room screen itself keeps its own look (room themes are separate).
   const THEMED_PANELS = ['members-modal', 'profile-modal', 'manage-modal', 'room-profile-modal', 'share-modal'];
   function applyPanelTheme(theme){
+    return;   // the app theme is now fixed gold in theme-pages.css (body.th-room); the old Owner Panel colours (green) are no longer applied
     if(!theme) return;
     THEMED_PANELS.forEach(id => {
       const el = document.getElementById(id);
@@ -2635,8 +2710,8 @@ html, body{ overscroll-behavior-y: contain; }
     if(s.taken){
       if(isMySeat(s)){
         openSeatMenu(i, 'leave');
-      } else if(isStaff() && canModerate(s.userId)){
-        openSeatMenu(i, 'staff-taken');
+      } else if(s.userId){
+        openSeatMenu(i, 'user');
       } else {
         showToast('This seat is already taken.');
       }
@@ -2656,8 +2731,23 @@ html, body{ overscroll-behavior-y: contain; }
     const title = document.getElementById('seat-menu-title');
     const actions = document.getElementById('seat-menu-actions');
     menu.dataset.seatIndex = i;
+    actions.className = 'seat-menu-actions';
 
-    if(mode === 'leave'){
+    if(mode === 'user'){
+      // The person on the seat: Profile and Send gift for everybody; Make/Remove admin (owner only), Remove from seat, Kick, Ban for the staff
+      // (the owner on anybody, an admin on regular members) - exactly what buildActionsFor() allows.
+      const s = seats[i], uid = s.userId, uname = s.name || 'User';
+      const items = [
+        { label:'Profile', cls:'seat-menu-lock', run: () => openProfileFor(uid, uname) },
+        { label:'Send gift \uD83C\uDF81', cls:'seat-menu-take', run: () => openGiftSheet(uid) }
+      ];
+      buildActionsFor(uid).filter(a => a.label !== 'Invite to seat').forEach(a => items.push({ label:a.label, cls: a.kind === 'danger' ? 'seat-menu-leave' : 'seat-menu-lock', run:a.run }));
+      seatUserFns = items.map(x => x.run);
+      title.textContent = uname;
+      actions.className = 'seat-menu-actions col';
+      actions.innerHTML = items.map((x, k) => '<button class="' + x.cls + '" onclick="runSeatUserAction(' + k + ')">' + escapeHtml(x.label) + '</button>').join('') +
+        '<button class="seat-menu-cancel" onclick="closeSeatMenu()">Cancel</button>';
+    } else if(mode === 'leave'){
       title.textContent = 'Leave seat ' + (i+1) + '?';
       actions.innerHTML = `
         <button class="seat-menu-cancel" onclick="closeSeatMenu()">Cancel</button>
@@ -2691,6 +2781,12 @@ html, body{ overscroll-behavior-y: contain; }
 
   function closeSeatMenu(){
     document.getElementById('seat-action-menu').classList.remove('show');
+  }
+  let seatUserFns = [];
+  async function runSeatUserAction(k){
+    const fn = seatUserFns[k];
+    closeSeatMenu();
+    if(fn){ try{ await fn(); }catch(err){ console.error(err); } }
   }
 
   function staffRemoveFromSeat(i){
@@ -3372,6 +3468,7 @@ html, body{ overscroll-behavior-y: contain; }
       const senderName = m.name;
       const initial = m.from === 'me' ? 'Me' : (m.initial || TextPolicy.initial(senderName));
       const avatarUrl = m.avatarUrl;
+      const mt = mentionHtml(m.text);
       const quoted = m.replyTo ? `<div class="quoted-reply"><div class="q-name">${escapeHtml(m.replyTo.name)}</div>${escapeHtml(m.replyTo.text)}</div>` : '';
       return `
       <div class="msg-row" data-index="${i}" data-name="${escapeHtml(senderName)}" data-text="${escapeHtml(m.text)}">
@@ -3382,7 +3479,7 @@ html, body{ overscroll-behavior-y: contain; }
             <span class="sender-name copyable ${m.from === 'me' ? 'me' : ''}">${escapeHtml(senderName)}</span>
             <span class="pf-pills pf-mini" data-pf="${escapeHtml(m.senderId || '')}" data-pf-compact="1" style="display:none;"></span>
           </div>
-          <span class="bubble">${quoted}${escapeHtml(m.text)}</span>
+          <span class="bubble${mt.mine && m.from !== 'me' ? ' mentioned' : ''}">${quoted}${mt.html}</span>
         </div>
       </div>
     `;
@@ -3488,6 +3585,147 @@ html, body{ overscroll-behavior-y: contain; }
     showToast((label || 'ID') + ' copied');
   }
 
+  // ---------------------------------------------------------------- gifts
+  // The database takes the money (sql-38). Here: the sheet to choose person + gift, and the animation every person in the room sees.
+  let giftTo = null, giftSel = null, giftBusy = false, giftQueue = [], giftPlaying = false;
+  function giftOthers(){ return onlineMembers.filter(m => m.id !== currentUser.id); }
+  function openGiftSheet(toId){
+    giftTo = (toId && toId !== currentUser.id) ? toId : null; giftSel = null; giftBusy = false;
+    document.getElementById('gift-back').classList.add('show');
+    renderGiftTo(); renderGiftGrid(); updateGiftBtn(); refreshGiftBal();
+    Gifts.load().then(updateGiftBtn);
+  }
+  function closeGiftSheet(){ document.getElementById('gift-back').classList.remove('show'); }
+  function renderGiftTo(){
+    const el = document.getElementById('gift-to'), others = giftOthers();
+    if(giftTo && !others.some(m => m.id === giftTo)){   // not in the online list (yet): still show him
+      const k = knownById[giftTo];
+      if(k) others.unshift({ id: giftTo, name: k.name, avatarUrl: k.avatarUrl || null, initial: k.initial || TextPolicy.initial(k.name) });
+    }
+    el.innerHTML = others.length ? others.map(m => '<button type="button" class="gift-who' + (m.id === giftTo ? ' on' : '') + '" onclick="pickGiftTo(\'' + attrJs(m.id) + '\')"><span class="gw-av">' + avatarHtml(m.avatarUrl, m.initial) + '</span><span class="gw-nm">' + escapeHtml(m.name) + '</span></button>').join('')
+                                : '<div class="gift-empty">Nobody else is in the room.</div>';
+  }
+  function pickGiftTo(id){ giftTo = id; renderGiftTo(); updateGiftBtn(); }
+  function renderGiftGrid(){
+    const el = document.getElementById('gift-grid');
+    Gifts.load().then(list => {
+      el.innerHTML = list.length ? list.map(g => '<button type="button" class="gift-item' + (g.id === giftSel ? ' on' : '') + '" onclick="pickGift(\'' + g.id + '\')"><img src="' + Gifts.esc(g.image) + '" alt=""><span class="gi-nm">' + escapeHtml(g.name) + '</span>' + Gifts.priceHtml(g) + '</button>').join('')
+                                  : '<div class="gift-empty" style="grid-column:1/-1">Gifts are not ready yet.</div>';
+    });
+  }
+  function pickGift(id){ giftSel = id; renderGiftGrid(); updateGiftBtn(); }
+  function updateGiftBtn(){
+    const b = document.getElementById('gift-send'), g = giftSel ? Gifts.byId(giftSel) : null;
+    b.disabled = !(giftTo && g) || giftBusy;
+    b.textContent = g ? ('Send ' + g.name) : 'Choose a person and a gift';
+  }
+  function refreshGiftBal(){
+    Gifts.wallet().then(w => {
+      if(!w) return;
+      const sh = n => (window.Wallet && Wallet.short) ? Wallet.short(n) : Number(n || 0).toLocaleString('en-US');
+      document.getElementById('gift-bal').innerHTML = '<span>' + Gifts.coinSvg + sh(w.coins) + '</span><span>' + Gifts.gemSvg + sh(w.diamonds) + '</span>';
+    });
+  }
+  async function doSendGift(){
+    if(giftBusy || !giftTo || !giftSel) return;
+    giftBusy = true; updateGiftBtn();
+    const r = await Gifts.send(ROOM_ID, giftTo, giftSel);
+    giftBusy = false;
+    if(!r.ok){ showToast(r.error); updateGiftBtn(); refreshGiftBal(); return; }
+    closeGiftSheet();   // the animation arrives live for everybody (including you)
+  }
+  function subscribeGifts(){
+    supabaseClient.channel('room-gifts-' + ROOM_ID)
+      .on('postgres_changes', { event:'INSERT', schema:'public', table:'gift_log', filter:'room_id=eq.' + ROOM_ID }, (p) => {
+        if(p && p.new){ giftQueue.push(p.new); playNextGift(); }
+      })
+      .subscribe();
+  }
+  async function giftNameOf(id){
+    if(id === currentUser.id) return 'You';
+    const m = onlineMembers.find(x => x.id === id); if(m) return m.name;
+    if(knownById[id]) return knownById[id].name;
+    try{ const { data } = await supabaseClient.from('profiles').select('name').eq('id', id).maybeSingle(); if(data && data.name) return data.name; }catch(e){}
+    return 'Someone';
+  }
+  async function playNextGift(){
+    if(giftPlaying || !giftQueue.length) return;
+    giftPlaying = true;
+    const strip = document.getElementById('gift-strip');
+    while(giftQueue.length){
+      const ev = giftQueue.shift();
+      try{
+        await Gifts.load();
+        const g = Gifts.byId(ev.gift_id);
+        if(!g) continue;
+        const names = await Promise.all([giftNameOf(ev.sender_id), giftNameOf(ev.receiver_id)]);
+        if(g.anim){                                       // a gift with its own big animation (the cars)
+          const fx = document.getElementById('gift-fx'), img = new Image();
+          img.alt = ''; img.src = g.anim; fx.innerHTML = ''; fx.appendChild(img);
+          const ms = g.anim_ms || 4500;
+          setTimeout(() => { img.style.opacity = '0'; }, Math.max(500, ms - 300));
+          setTimeout(() => { if(img.parentNode === fx) fx.innerHTML = ''; }, ms + 250);
+        }
+        strip.classList.add('on');
+        strip.innerHTML = '<div class="gs-pill"><b>' + escapeHtml(names[0]) + '</b> sent <b>' + escapeHtml(g.name) + '</b> to <b>' + escapeHtml(names[1]) + '</b></div>';
+        const pill = strip.firstChild, W = strip.clientWidth, w = pill.offsetWidth;
+        let ms = Math.max(3800, (W + w) / 0.09);          // about 90 px a second, right edge to left edge
+        if(giftQueue.length > 2) ms *= 0.6;               // many gifts waiting: go faster
+        await pill.animate([{ transform: 'translateX(' + W + 'px)' }, { transform: 'translateX(' + (-w) + 'px)' }], { duration: ms, easing: 'linear', fill: 'forwards' }).finished;
+      }catch(e){}
+    }
+    strip.innerHTML = ''; strip.classList.remove('on');
+    giftPlaying = false;
+  }
+
+  // ---------------------------------------------------------------- mentions and "entered the room"
+  function mentionNames(){
+    const set = new Set();
+    Object.values(knownById).forEach(k => { if(k && k.name) set.add(k.name); });
+    onlineMembers.forEach(m => { if(m && m.name) set.add(m.name); });
+    if(currentProfile && currentProfile.name) set.add(currentProfile.name);
+    return Array.from(set).sort((a, b) => b.length - a.length);
+  }
+  function mentionHtml(text){      // "@Name" of somebody we know -> yellow chip (and tells whether I was mentioned)
+    text = String(text || ''); if(text.indexOf('@') < 0) return { html: escapeHtml(text), mine: false };
+    const names = mentionNames(); let out = '', i = 0, mine = false;
+    while(i < text.length){
+      let hit = null;
+      if(text[i] === '@'){ for(const n of names){ if(text.startsWith(n, i + 1)){ hit = n; break; } } }
+      if(hit){ const isMe = !!(currentProfile && hit === currentProfile.name); if(isMe) mine = true; out += '<span class="mention">@' + escapeHtml(hit) + '</span>'; i += 1 + hit.length; }
+      else { out += escapeHtml(text[i]); i++; }
+    }
+    return { html: out, mine };
+  }
+  function mentionUser(name){      // puts "@Name " in the message box
+    const input = document.getElementById('text-input'); if(!input || !name) return;
+    const cur = input.value;
+    input.value = (cur && !/\s$/.test(cur) ? cur + ' ' : cur) + '@' + name + ' ';
+    input.focus(); try{ input.setSelectionRange(input.value.length, input.value.length); }catch(e){}
+  }
+  function mentionFromProfile(){ if(!currentProfileView) return; const n = currentProfileView.name; closeProfileModal(); mentionUser(n); }
+  let joinQueue = [], joinPlaying = false;
+  function showJoinNotice(name){ joinQueue.push(name); playNextJoin(); }
+  async function playNextJoin(){
+    if(joinPlaying || !joinQueue.length) return;
+    joinPlaying = true;
+    const strip = document.getElementById('join-strip');
+    while(joinQueue.length){
+      const name = joinQueue.shift();
+      strip.classList.add('on');
+      strip.innerHTML = '<div class="join-pill"><b>' + escapeHtml(name) + '</b> entered the room</div>';
+      const pill = strip.firstChild;
+      pill.onclick = () => mentionUser(name);      // tap = welcome him
+      try{
+        await pill.animate([{ transform: 'translateX(-110%)' }, { transform: 'translateX(0)' }], { duration: 350, easing: 'ease-out', fill: 'forwards' }).finished;
+        await new Promise(r => setTimeout(r, joinQueue.length ? 1800 : 3200));
+        await pill.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished;
+      }catch(e){}
+    }
+    strip.innerHTML = ''; strip.classList.remove('on');
+    joinPlaying = false;
+  }
+
   function showToast(msg){
     const toast = document.getElementById('toast');
     toast.textContent = msg;
@@ -3548,6 +3786,7 @@ html, body{ overscroll-behavior-y: contain; }
       setupEvents();
       await loadMessages();
       subscribeMessages();
+      subscribeGifts();
       // old chats of rooms nobody is in are deleted from the server (now, and every 5 minutes while this room is open)
       try{ RoomKeeper.purgeEmptyRoomChats(); setInterval(function(){ RoomKeeper.purgeEmptyRoomChats(); }, 300000); }catch(err){}
     }catch(err){

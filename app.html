@@ -27,10 +27,43 @@
   html, body{ margin:0; height:100%; overflow:hidden; background:#fff; }
   iframe{ position:fixed; left:0; top:0; width:100%; height:100%; border:0; background:#fff; }
   #room-frame{ display:none; z-index:20; }
+  /* the floating Back ball: one tap = back, two taps = Home, drag it anywhere */
+  #fb{ position:fixed; z-index:100; left:0; top:0; width:56px; height:56px; border-radius:50%; display:none; box-sizing:border-box;
+       user-select:none; -webkit-user-select:none; touch-action:none; cursor:pointer; -webkit-tap-highlight-color:transparent;
+       background:radial-gradient(circle at 50% 42%,#4a3210 0%,#24160a 100%); box-shadow:0 4px 12px rgba(0,0,0,.5);
+       opacity:.9; transition:opacity .3s ease, left .18s ease, top .18s ease; }
+  #fb img{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; -webkit-user-drag:none; }
+  #fb .fbring{ position:absolute; left:-6px; top:-6px; width:calc(100% + 12px); height:calc(100% + 12px); pointer-events:none; opacity:0; transform:rotate(-90deg); }
+  #fb .fbring circle{ fill:none; stroke:#fff3c4; stroke-width:3; stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:100; filter:drop-shadow(0 0 3px rgba(255,214,90,.9)); }
+  #fb.holding .fbring{ opacity:1; }
+  #fb.holding .fbring circle{ animation:fbring 2.5s linear forwards; }
+  @keyframes fbring{ to{ stroke-dashoffset:0; } }
+  #fb.hold{ transform:scale(1.08); opacity:1; transition:none; }
+  #fb.idle{ opacity:.5; }
+  #fb.bump{ animation:fbbump .3s ease; }
+  @keyframes fbbump{ 0%,100%{ transform:translateX(0); } 30%{ transform:translateX(-5px); } 65%{ transform:translateX(4px); } }
+  /* what opens after holding the ball for 3 seconds */
+  #fbmenu{ position:fixed; z-index:101; display:none; flex-direction:column; gap:9px; width:232px; padding:12px; border-radius:18px; background:rgba(26,18,9,.96); border:1px solid rgba(240,194,74,.7); box-shadow:0 6px 18px rgba(0,0,0,.55); color:#f8ecd0; font:700 13px/1.2 Inter,system-ui,sans-serif; }
+  #fbmenu .fbm-title{ font:800 14px/1 Inter,system-ui,sans-serif; color:#f0c24a; }
+  #fbmenu .fbm-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  #fbmenu .fbm-seg{ display:flex; gap:4px; }
+  #fbmenu button{ border:0; border-radius:11px; padding:8px 12px; font:800 13px/1 Inter,system-ui,sans-serif; color:#2a1602; background:linear-gradient(180deg,#ffd978,#d9a021); box-shadow:0 2px 0 #8a5a08; cursor:pointer; white-space:nowrap; }
+  #fbmenu button.dark{ background:#3a2b14; color:#f0c24a; box-shadow:none; border:1px solid rgba(240,194,74,.45); }
+  #fbmenu .fbm-seg button{ padding:7px 11px; background:#3a2b14; color:#f0c24a; box-shadow:none; border:1px solid rgba(240,194,74,.35); }
+  #fbmenu .fbm-seg button.on{ background:linear-gradient(180deg,#ffd978,#d9a021); color:#2a1602; border-color:transparent; }
+  #fbtoast{ position:fixed; z-index:102; left:50%; bottom:90px; transform:translateX(-50%); display:none; max-width:86vw; background:rgba(26,18,9,.94); color:#f8ecd0; border:1px solid rgba(240,194,74,.6); border-radius:16px; padding:9px 16px; font:700 13px/1.35 Inter,system-ui,sans-serif; text-align:center; }
 </style>
 </head>
 <body>
 <iframe id="content-frame" name="content-frame" title="App"></iframe>
+<div id="fb" role="button" aria-label="Back"><img src="back-ball.webp" alt=""><svg class="fbring" viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="31" pathLength="100"/></svg></div>
+<div id="fbmenu">
+  <div class="fbm-title">Back ball</div>
+  <div class="fbm-row"><button type="button" id="fb-refresh">&#8635; Refresh page</button><button type="button" class="dark" id="fb-hide">Hide ball</button></div>
+  <div class="fbm-row"><span>Size</span><div class="fbm-seg" id="fb-size"><button type="button" data-s="44">S</button><button type="button" data-s="56">M</button><button type="button" data-s="68">L</button></div></div>
+  <div class="fbm-row"><span>Fade when idle</span><div class="fbm-seg" id="fb-fade"><button type="button" data-f="on">On</button><button type="button" data-f="off">Off</button></div></div>
+</div>
+<div id="fbtoast"></div>
 
 <script>
 // makes the website installable on a phone ("Add to Home screen" / install app). The worker caches nothing.
@@ -109,6 +142,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
       if(!room.guard) pushGuard();
       try{ if(room.frame.contentWindow && room.frame.contentWindow.RoomShown) room.frame.contentWindow.RoomShown(); }catch(e){}
       syncCard();
+      updateBall();
     },
     // KEEP: hide the room screen, the room (and its voice) keeps running
     hideRoom: function(url){
@@ -116,11 +150,13 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
       room.visible = false;
       room.frame.style.display = 'none';
       popGuard(function(){ if(url) goContent(url); });
+      updateBall();
     },
     // EXIT / kicked / ended: remove the room completely (voice stops)
     closeRoom: function(url){
       room.visible = false;
       popGuard(function(){ removeFrame(); if(url) goContent(url); else syncCard(); });
+      updateBall();
     },
     hasRoom: function(){ return !!room.frame; },
     // normal pages tell the shell where they are, so a browser refresh comes back to the same page
@@ -132,6 +168,122 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
     }
   };
   window.AppShell = AppShell;
+
+  // ---- the floating Back ball (only inside the app) ----
+  //   one tap  = back to the page you came from      two taps = Home      drag = move it anywhere (it snaps to the nearest side)
+  //   in the room screen: back = Keep the room and return to the page under it; two taps = Keep and go Home
+  //   not shown on the login, Ludo, suspended and appeal pages. Settings > Floating Back button switches it off/on.
+  var ball = document.getElementById('fb'), trail = [], curPath = '', LS_ON = 'fesgo-ball', LS_POS = 'fesgo-ball-pos';
+  var HIDE_ON = /^(index|ludo|suspended|appeal)(\.html)?(\?|#|$)/i, IS_HOME = /^home(\.html)?(\?|#|$)/i;
+  function ballOn(){ try{ return localStorage.getItem(LS_ON) !== 'off'; }catch(e){ return true; } }
+  function pagePath(){
+    try{ var l = content.contentWindow.location; var p = (l.pathname || '').replace(/^\/+/, '') + (l.search || ''); return (!p || /app\.html/i.test(p)) ? '' : p; }catch(e){ return ''; }
+  }
+  function updateBall(){
+    var show = ballOn() && (room.visible || (curPath && !HIDE_ON.test(curPath)));
+    ball.style.display = show ? 'flex' : 'none';
+    if(show) placeFromSaved();
+  }
+  content.addEventListener('load', function(){
+    var p = pagePath(); curPath = p;
+    if(p){ var i = trail.indexOf(p); if(i >= 0) trail.length = i + 1; else trail.push(p); if(trail.length > 30) trail.shift(); }
+    updateBall();
+  });
+  function bump(){ ball.classList.remove('bump'); void ball.offsetWidth; ball.classList.add('bump'); }
+  function keepRoomTo(url){
+    try{ room.frame.contentWindow.confirmKeep(url); }catch(e){ AppShell.hideRoom(url); }
+  }
+  function ballBack(){
+    if(room.visible){ keepRoomTo(curPath || 'home.html'); return; }
+    if(trail.length > 1){ trail.pop(); goContent(trail[trail.length - 1]); }
+    else if(curPath && !IS_HOME.test(curPath)){ trail = []; goContent('home.html'); }
+    else bump();
+  }
+  function ballHome(){
+    if(room.visible){ trail = []; keepRoomTo('home.html'); return; }
+    if(IS_HOME.test(curPath)){ bump(); return; }
+    trail = []; goContent('home.html');
+  }
+  // position: kept as { side:'l'|'r', y: 0..1 } so it also fits after a turn of the phone
+  function size(){ var v = 56; try{ v = parseInt(localStorage.getItem('fesgo-ball-size'), 10); }catch(e){} return (v === 44 || v === 68) ? v : 56; }
+  function fadeOn(){ try{ return localStorage.getItem('fesgo-ball-fade') !== 'off'; }catch(e){ return true; } }
+  function place(x, y, animate){
+    var W = window.innerWidth, H = window.innerHeight, s = size();
+    x = Math.max(2, Math.min(W - s - 2, x)); y = Math.max(8, Math.min(H - s - 8, y));
+    ball.style.left = x + 'px'; ball.style.top = y + 'px';
+  }
+  function placeFromSaved(){
+    var pos = { side:'r', y:0.62 };
+    try{ var v = JSON.parse(localStorage.getItem(LS_POS) || 'null'); if(v && (v.side === 'l' || v.side === 'r') && typeof v.y === 'number') pos = v; }catch(e){}
+    var W = window.innerWidth, H = window.innerHeight, s = size();
+    ball.style.width = ball.style.height = s + 'px';
+    place(pos.side === 'l' ? 4 : W - s - 4, pos.y * H, false);
+  }
+  function snap(){
+    var W = window.innerWidth, H = window.innerHeight, s = size();
+    var x = ball.offsetLeft, y = ball.offsetTop, side = (x + s / 2 < W / 2) ? 'l' : 'r';
+    place(side === 'l' ? 4 : W - s - 4, y, true);
+    try{ localStorage.setItem(LS_POS, JSON.stringify({ side: side, y: Math.max(0, Math.min(1, y / H)) })); }catch(e){}
+  }
+  var drag = null, tapTimer = null, idleTimer = null, holdTimer = null, ringTimer = null, menu = document.getElementById('fbmenu'), toastEl = document.getElementById('fbtoast');
+  function wake(){ ball.classList.remove('idle'); clearTimeout(idleTimer); if(fadeOn()) idleTimer = setTimeout(function(){ ball.classList.add('idle'); }, 3500); }
+  function say(t){ toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(function(){ toastEl.style.display = 'none'; }, 3500); }
+  function stopHold(){ clearTimeout(holdTimer); clearTimeout(ringTimer); holdTimer = ringTimer = null; ball.classList.remove('holding'); }
+  function closeMenu(){ menu.style.display = 'none'; }
+  function paintMenu(){
+    var sz = size(), fd = fadeOn();
+    Array.prototype.forEach.call(document.querySelectorAll('#fb-size button'), function(b){ b.classList.toggle('on', parseInt(b.getAttribute('data-s'), 10) === sz); });
+    Array.prototype.forEach.call(document.querySelectorAll('#fb-fade button'), function(b){ b.classList.toggle('on', (b.getAttribute('data-f') === 'on') === fd); });
+  }
+  function positionMenu(){
+    var W = window.innerWidth, H = window.innerHeight, w = menu.offsetWidth, h = menu.offsetHeight, s = size();
+    var x = ball.offsetLeft + s / 2 - w / 2, y = ball.offsetTop - h - 10;
+    if(y < 8) y = ball.offsetTop + s + 10;
+    menu.style.left = Math.max(8, Math.min(W - w - 8, x)) + 'px'; menu.style.top = Math.max(8, Math.min(H - h - 8, y)) + 'px';
+  }
+  function openMenu(){                       // after 3 seconds of holding: the ball's own settings
+    document.getElementById('fb-refresh').style.display = room.visible ? 'none' : '';   // a room is never reloaded (its voice would stop)
+    paintMenu(); menu.style.display = 'flex'; positionMenu();
+    clearTimeout(openMenu.t); openMenu.t = setTimeout(closeMenu, 12000);
+    try{ if(navigator.vibrate) navigator.vibrate(35); }catch(e){}
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#fb-size button'), function(b){
+    b.addEventListener('click', function(){ try{ localStorage.setItem('fesgo-ball-size', b.getAttribute('data-s')); }catch(e){} placeFromSaved(); snap(); paintMenu(); positionMenu(); clearTimeout(openMenu.t); openMenu.t = setTimeout(closeMenu, 12000); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#fb-fade button'), function(b){
+    b.addEventListener('click', function(){ try{ localStorage.setItem('fesgo-ball-fade', b.getAttribute('data-f')); }catch(e){} paintMenu(); wake(); });
+  });
+  document.getElementById('fb-refresh').addEventListener('click', function(){ closeMenu(); try{ content.contentWindow.location.reload(); }catch(e){} });
+  document.getElementById('fb-hide').addEventListener('click', function(){ closeMenu(); AppShell.setBall(false); say('The Back ball is off. You can turn it on again in Settings > Floating Back button.'); });
+  document.addEventListener('pointerdown', function(e){ if(menu.style.display !== 'none' && !menu.contains(e.target) && e.target !== ball) closeMenu(); }, true);
+  ball.addEventListener('pointerdown', function(e){
+    closeMenu();
+    drag = { x:e.clientX, y:e.clientY, bx:ball.offsetLeft, by:ball.offsetTop, moved:false, fired:false };
+    try{ ball.setPointerCapture(e.pointerId); }catch(_){}
+    ball.classList.add('hold'); wake(); e.preventDefault();
+    ringTimer = setTimeout(function(){ if(drag && !drag.moved) ball.classList.add('holding'); }, 500);     // the ring starts filling after half a second
+    holdTimer = setTimeout(function(){ if(drag && !drag.moved){ drag.fired = true; stopHold(); ball.classList.remove('hold'); openMenu(); } }, 3000);
+  });
+  ball.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if(!drag.moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+    drag.moved = true; stopHold(); place(drag.bx + dx, drag.by + dy, false);
+  });
+  function endDrag(cancel){
+    if(!drag) return; var d = drag; drag = null; stopHold(); ball.classList.remove('hold'); wake();
+    if(d.fired) return;                     // the menu opened: the lift of the finger is not a tap
+    if(d.moved){ snap(); return; }
+    if(cancel) return;
+    if(tapTimer){ clearTimeout(tapTimer); tapTimer = null; ballHome(); return; }       // second tap
+    tapTimer = setTimeout(function(){ tapTimer = null; ballBack(); }, 260);              // wait a moment: maybe a second tap comes
+  }
+  ball.addEventListener('pointerup', function(){ endDrag(false); });
+  ball.addEventListener('pointercancel', function(){ endDrag(true); });
+  window.addEventListener('resize', function(){ if(ball.style.display !== 'none') placeFromSaved(); });
+  AppShell.setBall = function(on){ try{ localStorage.setItem(LS_ON, on ? 'on' : 'off'); }catch(e){} updateBall(); };
+  AppShell.ballOn = ballOn;
+  wake();
 })();
 </script>
 </body>
