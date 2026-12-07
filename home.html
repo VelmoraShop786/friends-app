@@ -76,6 +76,10 @@
 
   /* ---------- You tab ---------- */
   #screen-you{ align-items:center; padding-top: 50px; }
+  #screen-you > *{ flex-shrink:0; }   /* a tall page scrolls; it must never squeeze the profile picture flat */
+  /* cut-out profile pictures: the empty space of a transparent photo shows nothing behind it */
+  .avatar:has(> img), .msg-avatar:has(> img), .stack-avatar:has(> img), .gw-av:has(> img), .bl-av:has(> img), .profile-modal-avatar:has(> img), .nav-avatar:has(> img){ background:transparent !important; }
+  .avatar[style*="background-image"], .you-avatar[style*="background-image"], .profile-modal-avatar[style*="background-image"], .nav-avatar[style*="background-image"], .stack-avatar[style*="background-image"]{ background-color:transparent !important; }
   .you-avatar{
     width:96px; height:96px;
     border-radius:50%;
@@ -102,6 +106,19 @@
   #you-bio{ margin: 10px 0 0; }
   .you-extras-gap{ height:24px; flex-shrink:0; }
   .you-name{ max-width:92%; text-align:center; overflow-wrap:anywhere; }
+  /* Account Lock page */
+  .lk-hero{ text-align:center; padding:6px 10px 16px; }
+  .lk-ic{ width:68px; height:68px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 35% 30%,#ffe9a0,#f0c24a 55%,#b8800f); box-shadow:0 4px 14px rgba(240,194,74,.35); }
+  .lk-hero h3{ margin:0 0 6px; font-size:1.15rem; color:var(--ink); }
+  .lk-hero p, .lk-note{ margin:0 0 10px; font-size:.88rem; line-height:1.5; color:var(--ink-soft,#6a8279); }
+  .lk-switch{ position:relative; width:50px; height:30px; border-radius:15px; background:#b9c2bd; transition:background .2s ease; flex:none; }
+  .lk-switch i{ position:absolute; left:3px; top:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:left .2s ease; }
+  .lk-switch.on{ background:#e0a21b; } .lk-switch.on i{ left:23px; }
+  .lk-dev{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; margin-bottom:8px; border-radius:14px; background:var(--card,#fff); border:1px solid var(--line,#e3ece8); }
+  .lk-dev b{ display:block; font-size:.95rem; color:var(--ink); }
+  .lk-dev small{ color:var(--ink-soft,#6a8279); font-size:.78rem; }
+  .lk-badge{ display:inline-block; margin-left:6px; padding:1px 7px; border-radius:9px; background:#e0a21b; color:#2a1602; font-size:.68rem; font-weight:800; vertical-align:middle; }
+  .lk-del{ border:0; border-radius:10px; padding:7px 12px; background:#fde8e8; color:#b1362f; font-weight:700; font-size:.8rem; cursor:pointer; }
   .you-card{
     width:100%; max-width:340px;
     background: var(--card);
@@ -757,9 +774,9 @@
     <div class="pf-bio" id="you-bio" style="display:none;"></div>
     <div class="you-extras-gap"></div>
     <div id="my-level"></div>
-    <div class="gf-sec" id="my-gifts" style="display:none; margin:0 auto 12px;"></div>
     <div class="wl-card" id="you-wallet" style="display:none;"></div>
     <div class="you-card" id="owner-panel-link" style="display:none;" onclick="showScreen('owner')"><span>👑 Owner Panel</span><span class="arrow">›</span></div>
+    <div class="gf-sec" id="my-gifts" style="display:none; margin:12px auto 0;"></div>
   </div>
 
   <!-- OWNER PANEL (only visible to the site owner) -->
@@ -965,6 +982,7 @@
     <div class="ep-body">
       <div class="section-title">Account</div>
       <div class="you-card" onclick="Settings.openPassword()"><span>Change password</span><span class="arrow">›</span></div>
+      <div class="you-card" onclick="openLockPage()"><span>Account Lock</span><span class="arrow" id="lock-state">›</span></div>
       <div class="you-card" onclick="Settings.openNotifications()"><span>Notifications</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="Settings.openPrivacy()"><span>Privacy</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="openBlockedModal()"><span>Blocked users</span><span class="arrow">›</span></div>
@@ -977,6 +995,26 @@
       <div class="you-card" onclick="location.href='contact.html'"><span>Contact us</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="confirmLogout()" style="color:#b1362f;"><span>Log out</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="Settings.openDelete()" style="color:#b1362f;"><span>Delete account</span><span class="arrow">›</span></div>
+    </div>
+  </div>
+
+  <div class="profile-modal" id="lock-page">
+    <div class="profile-modal-header ep-header">
+      <button class="icon-btn" onclick="closeLockPage()" title="Back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="ep-title">Account Lock</span>
+    </div>
+    <div class="ep-body">
+      <div class="lk-hero">
+        <div class="lk-ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3a2200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2.5"/></svg></div>
+        <h3>Protect your account</h3>
+        <p>When Account Lock is on, a new device cannot log in to your account with the password alone. It also needs a 6-digit code sent to your email or phone.</p>
+      </div>
+      <div class="you-card lk-row" onclick="toggleLock()"><span>Account Lock</span><span class="lk-switch" id="lk-switch"><i></i></span></div>
+      <div class="section-title" style="margin-top:18px;">Trusted devices</div>
+      <p class="lk-note">These devices have logged in to your account. While the lock is on they can log in without a code. Remove a device you no longer use: it will need a code next time.</p>
+      <div id="lk-devices"></div>
     </div>
   </div>
 
@@ -1277,10 +1315,59 @@
   function openLudo(){ location.href = 'ludo.html'; }
 
   // Game page 3-dots: opens the full Settings page (room to grow: more items can be added to it later)
+  // ---------------------------------------------------------------- Account Lock
+  let lkState = null;
+  function lkEsc(t){ return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+  function lkDeviceId(){
+    let v = ''; try{ v = localStorage.getItem('fesgo-device-id') || ''; }catch(e){}
+    if(v.length < 16){ v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)); try{ localStorage.setItem('fesgo-device-id', v); }catch(e){} }
+    return v;
+  }
+  function lkLabel(){
+    const ua = navigator.userAgent || '', os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone' : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Device';
+    const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'Browser';
+    let app = false; try{ app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone; }catch(e){}
+    return os + ' · ' + (app ? 'Installed app' : br);
+  }
+  async function lkLoad(){
+    try{ const r = await supabaseClient.rpc('get_account_lock', { p_device_id: lkDeviceId() }); return (r && !r.error) ? r.data : null; }catch(e){ return null; }
+  }
+  async function paintLockRow(){
+    const d = await lkLoad(); const el = document.getElementById('lock-state');
+    if(el) el.textContent = d ? (d.locked ? 'On' : 'Off') : '›';
+  }
+  async function renderLock(){
+    const box = document.getElementById('lk-devices'); const d = await lkLoad(); lkState = d;
+    if(!d){ box.innerHTML = '<p class="lk-note">Account Lock is not available yet. Please try again later.</p>'; document.getElementById('lk-switch').classList.remove('on'); return; }
+    document.getElementById('lk-switch').classList.toggle('on', !!d.locked);
+    box.innerHTML = (d.devices || []).length ? d.devices.map(x => {
+      const when = x.last_seen ? new Date(x.last_seen).toLocaleString([], { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) : '';
+      return '<div class="lk-dev"><div><b>' + lkEsc(x.label) + (x.current ? '<span class="lk-badge">This device</span>' : '') + '</b><small>Last used ' + lkEsc(when) + '</small></div>' +
+             '<button class="lk-del" onclick="removeTrusted(\'' + lkEsc(x.device_id) + '\',' + (x.current ? 'true' : 'false') + ')">Remove</button></div>';
+    }).join('') : '<p class="lk-note">No devices saved yet.</p>';
+  }
+  async function openLockPage(){ document.getElementById('lock-page').classList.add('show'); await renderLock(); }
+  function closeLockPage(){ document.getElementById('lock-page').classList.remove('show'); paintLockRow(); }
+  async function toggleLock(){
+    if(!lkState) return;
+    const next = !lkState.locked;
+    if(next && !(currentUser && currentUser.email)){ alert('Account Lock sends the verification code by email. Add an email to your account first.'); return; }
+    if(!next && !confirm('Turn off Account Lock? Anyone with your password will be able to log in from a new device.')) return;
+    const r = await supabaseClient.rpc('set_account_lock', { p_locked: next, p_device_id: lkDeviceId(), p_label: lkLabel() });
+    if(r && r.error){ alert(r.error.message); return; }
+    await renderLock();
+  }
+  async function removeTrusted(id, current){
+    if(!confirm(current ? 'Remove this device? It will need a verification code the next time you log in on it.' : 'Remove this device? It will need a verification code to log in again.')) return;
+    const r = await supabaseClient.rpc('remove_trusted_device', { p_device_id: id });
+    if(r && r.error){ alert(r.error.message); return; }
+    await renderLock();
+  }
+
   function ballIsOn(){ try{ return window.parent.AppShell.ballOn(); }catch(e){ return true; } }
   function paintBallRow(){ const el = document.getElementById('ball-state'); if(el) el.textContent = ballIsOn() ? 'On' : 'Off'; }
   function toggleBall(){ try{ window.parent.AppShell.setBall(!ballIsOn()); }catch(e){} paintBallRow(); }
-  function openMenuPage(){ paintBallRow(); document.getElementById('menu-page').classList.add('show'); }
+  function openMenuPage(){ paintBallRow(); paintLockRow(); document.getElementById('menu-page').classList.add('show'); }
   function closeMenuPage(){ const m = document.getElementById('menu-page'); if(m) m.classList.remove('show'); }
 
   // bottom-nav effects: three small butterflies per tab (only visible on the open tab) + a tiny tap vibration

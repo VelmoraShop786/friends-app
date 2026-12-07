@@ -104,3 +104,7 @@ body.th-room .copy-icon{ color:#f0c24a; opacity:1; }
 body.th-room .profile-modal .pa-btn{ background:#3a2b14; color:#f0c24a; border:1px solid rgba(240,194,74,.35); }
 body.th-room .profile-modal .pa-btn.danger{ background:#4a1d18; color:#ffb3a8; border-color:transparent; }
 body.th-room .members-modal .pf-pill:not(.pf-gender), body.th-room .profile-modal .pf-pill:not(.pf-gender){ color:#f0c24a; background:#3a2b14; border:1px solid rgba(240,194,74,.35); }
+
+/* ---------------- cut-out profile pictures: the empty space of a transparent photo shows nothing behind it ---------------- */
+.avatar:has(> img), .msg-avatar:has(> img), .ms-av .a:has(> img), .stack-avatar:has(> img), .gw-av:has(> img), .bl-av:has(> img), .profile-modal-avatar:has(> img), .nav-avatar:has(> img){ background:transparent !important; }
+.avatar[style*="background-image"], .you-avatar[style*="background-image"], .profile-modal-avatar[style*="background-image"], .nav-avatar[style*="background-image"], .stack-avatar[style*="background-image"], .msg-avatar[style*="background-image"], .av[style*="background-image"]{ background-color:transparent !important; }

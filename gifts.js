@@ -45,6 +45,12 @@
     return loading;
   }
   function byId(id){ if(!list) return null; for(var i = 0; i < list.length; i++) if(list[i].id === id) return list[i]; return null; }
+  function short(n){   // 1500 -> 1.5K, 100000000 -> 100M (cut, never rounded up): the same as the wallet chips
+    n = Math.floor(Number(n || 0)); if(n < 1000) return String(n);
+    var u = [['T', 1e12], ['B', 1e9], ['M', 1e6], ['K', 1e3]];
+    for(var i = 0; i < u.length; i++){ if(n >= u[i][1]){ var v = Math.floor(n / u[i][1] * 10) / 10; return String(v).replace(/\.0$/, '') + u[i][0]; } }
+    return String(n);
+  }
   function priceHtml(g){ return '<span class="gf-price">' + (g.currency === 'coins' ? COIN : GEM) + '<b>' + Number(g.price).toLocaleString('en-US') + '</b></span>'; }
 
   function send(roomId, toUserId, giftId){
@@ -72,11 +78,11 @@
       if(!rows.length) return;
       host.innerHTML = '<div class="gf-sec-title">Gifts</div><div class="gf-grid">' + rows.map(function(x){
         var g = byId(x.gift_id);
-        return '<div class="gf-it"><img src="' + esc(g.image) + '" alt="' + esc(g.name) + '"><b>×' + Number(x.count) + '</b></div>';
+        return '<div class="gf-it"><img src="' + esc(g.image) + '" alt="" onerror="this.style.visibility=\'hidden\'"><b>×' + Number(x.count) + '</b></div>';
       }).join('') + '</div>';
       host.style.display = '';
     });
   }
 
-  root.Gifts = { load: load, byId: byId, send: send, wallet: wallet, renderProfile: renderProfile, priceHtml: priceHtml, gemSvg: GEM, coinSvg: COIN, esc: esc };
+  root.Gifts = { load: load, byId: byId, send: send, wallet: wallet, renderProfile: renderProfile, priceHtml: priceHtml, gemSvg: GEM, coinSvg: COIN, esc: esc, short: short };
 })(typeof window !== 'undefined' ? window : globalThis);

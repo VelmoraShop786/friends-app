@@ -488,7 +488,8 @@ html, body{ overscroll-behavior-y: contain; }
     cursor:pointer;
   }
   .seat.taken .seat-circle{
-    border-color: rgba(255,255,255,0.55);   /* sitting on a seat is NOT shown with green — green means "voice is coming out" */
+    border-color: transparent;               /* someone sits here: only his picture is shown (a cut-out photo has no disc behind it) */
+    background: transparent;
   }
   .seat.speaking .seat-circle{
     border-color: var(--teal);
@@ -781,8 +782,8 @@ html, body{ overscroll-behavior-y: contain; }
   .gift-sheet{ width:100%; max-height:78vh; display:flex; flex-direction:column; background:linear-gradient(180deg,#2c1f0d,#1a1209); border-radius:22px 22px 0 0; border-top:1px solid rgba(240,194,74,.55); color:#f8ecd0; box-shadow:0 -6px 24px rgba(0,0,0,.5); padding-bottom:env(safe-area-inset-bottom,0px); }
   .gift-sheet .emoji-handle{ background:#6b5530; }
   .gift-top{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:2px 16px 6px; }
-  .gift-title{ font-weight:800; font-size:1.05rem; color:#f0c24a; }
-  .gift-bal{ display:flex; gap:8px; align-items:center; font-weight:700; font-size:.85rem; }
+  .gift-title{ font-weight:800; font-size:1.05rem; color:#f0c24a; white-space:nowrap; flex:none; }
+  .gift-bal{ display:flex; gap:6px; align-items:center; font-weight:700; font-size:.8rem; min-width:0; justify-content:flex-end; }
   .gift-bal span{ display:inline-flex; align-items:center; gap:4px; background:#3a2b14; border:1px solid rgba(240,194,74,.35); border-radius:12px; padding:3px 8px; }
   .gift-to{ flex:none; display:flex; gap:10px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:6px 14px 10px; }
   .gift-who{ flex:none; width:58px; border:0; background:none; color:#f8ecd0; display:flex; flex-direction:column; align-items:center; gap:3px; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; opacity:.8; }
@@ -3609,7 +3610,7 @@ html, body{ overscroll-behavior-y: contain; }
   function renderGiftGrid(){
     const el = document.getElementById('gift-grid');
     Gifts.load().then(list => {
-      el.innerHTML = list.length ? list.map(g => '<button type="button" class="gift-item' + (g.id === giftSel ? ' on' : '') + '" onclick="pickGift(\'' + g.id + '\')"><img src="' + Gifts.esc(g.image) + '" alt=""><span class="gi-nm">' + escapeHtml(g.name) + '</span>' + Gifts.priceHtml(g) + '</button>').join('')
+      el.innerHTML = list.length ? list.map(g => '<button type="button" class="gift-item' + (g.id === giftSel ? ' on' : '') + '" onclick="pickGift(\'' + g.id + '\')"><img src="' + Gifts.esc(g.image) + '" alt="" onerror="this.style.visibility=\'hidden\'"><span class="gi-nm">' + escapeHtml(g.name) + '</span>' + Gifts.priceHtml(g) + '</button>').join('')
                                   : '<div class="gift-empty" style="grid-column:1/-1">Gifts are not ready yet.</div>';
     });
   }
@@ -3622,7 +3623,7 @@ html, body{ overscroll-behavior-y: contain; }
   function refreshGiftBal(){
     Gifts.wallet().then(w => {
       if(!w) return;
-      const sh = n => (window.Wallet && Wallet.short) ? Wallet.short(n) : Number(n || 0).toLocaleString('en-US');
+      const sh = n => Gifts.short(n);
       document.getElementById('gift-bal').innerHTML = '<span>' + Gifts.coinSvg + sh(w.coins) + '</span><span>' + Gifts.gemSvg + sh(w.diamonds) + '</span>';
     });
   }

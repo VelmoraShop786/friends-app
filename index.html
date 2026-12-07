@@ -368,6 +368,16 @@
   .status.show{ display:block; }
   .status.error{ background:#fde8e8; color:#b1362f; }
   .status.success{ background: var(--teal-soft); color: var(--teal-deep); }
+  /* "signed out because the account was opened on another device" */
+  #kick-card{ position:fixed; inset:0; z-index:99990; display:none; align-items:center; justify-content:center; padding:22px; background:rgba(8,5,2,.78); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  #kick-card.show{ display:flex; }
+  #kick-card .kc{ width:100%; max-width:380px; box-sizing:border-box; text-align:center; padding:26px 22px 20px; border-radius:22px; background:linear-gradient(180deg,#2c1f0d,#1a1209); border:1px solid rgba(240,194,74,.55); box-shadow:0 14px 40px rgba(0,0,0,.6); color:#f8ecd0; font-family:'Inter',system-ui,sans-serif; }
+  #kick-card .kc-ic{ width:62px; height:62px; margin:0 auto 12px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 35% 30%,#ffe9a0,#f0c24a 55%,#b8800f); box-shadow:0 4px 14px rgba(240,194,74,.35); }
+  #kick-card h3{ margin:0 0 8px; font-size:1.18rem; font-weight:800; color:#f0c24a; }
+  #kick-card p{ margin:0 0 10px; font-size:.93rem; line-height:1.5; color:rgba(248,236,208,.9); }
+  #kick-card .kc-tip{ margin:14px 0 16px; padding:10px 12px; border-radius:12px; background:rgba(240,194,74,.1); border:1px solid rgba(240,194,74,.3); font-size:.84rem; text-align:left; }
+  #kick-card button{ width:100%; border:0; border-radius:14px; padding:13px; font:800 1rem 'Inter',system-ui,sans-serif; color:#2a1602; background:linear-gradient(180deg,#ffd978,#d9a021); box-shadow:0 3px 0 #8a5a08; cursor:pointer; }
+  .dv-note{ margin:0 0 14px; font-size:.88rem; color:rgba(255,255,255,.78); }
 
   .otp-row{
     display:flex;
@@ -692,12 +702,38 @@
       <button type="button" class="submit-btn" id="forgot-save-btn" style="margin-top:12px;" onclick="saveNewPassword()">Save new password</button>
     </div>
 
+    <!-- Account Lock: a new device must enter the code -->
+    <div id="view-device-otp" style="display:none;">
+      <button class="back-link" onclick="cancelDeviceOtp()">← Back to log in</button>
+      <h2>Verify this device</h2>
+      <p class="sub">Account Lock is on for this account. We sent a 6-digit code to <b id="device-otp-to"></b>. Enter it to log in on this device.</p>
+      <div class="otp-row">
+        <input type="text" maxlength="1" inputmode="numeric" class="otp-box" data-group="device">
+        <input type="text" maxlength="1" inputmode="numeric" class="otp-box" data-group="device">
+        <input type="text" maxlength="1" inputmode="numeric" class="otp-box" data-group="device">
+        <input type="text" maxlength="1" inputmode="numeric" class="otp-box" data-group="device">
+        <input type="text" maxlength="1" inputmode="numeric" class="otp-box" data-group="device">
+        <input type="text" maxlength="1" inputmode="numeric" class="otp-box" data-group="device">
+      </div>
+      <p class="resend-line">Didn't get a code? <button type="button" id="device-otp-resend" onclick="resendDeviceCode()">Resend</button></p>
+      <button type="button" class="submit-btn" id="device-otp-btn" style="margin-top:20px;" onclick="verifyDeviceCode()">Verify and log in</button>
+    </div>
+
     <div class="legal-foot">
       <a href="terms.html">Terms &amp; Conditions</a><span>·</span><a href="privacy.html">Privacy Policy</a><span>·</span><a href="contact.html">Contact Us</a>
     </div>
   </div>
 </div>
 
+<div id="kick-card" role="dialog" aria-modal="true" aria-label="Signed out">
+  <div class="kc">
+    <div class="kc-ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3a2200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg></div>
+    <h3>You were signed out</h3>
+    <p>Your account was just signed in on another device. For your security, an account can be signed in on only one device at a time.</p>
+    <div class="kc-tip">If this wasn&rsquo;t you, change your password right away. You can also turn on <b>Account Lock</b> in Settings, so a new device needs a verification code before it can sign in.</div>
+    <button type="button" onclick="document.getElementById('kick-card').classList.remove('show')">Sign in again</button>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="text-policy.js"></script>
@@ -740,7 +776,7 @@
   }
 </script>
 <script>
-  const extraViews = ['view-forgot-request', 'view-forgot-otp', 'view-forgot-reset'];
+  const extraViews = ['view-forgot-request', 'view-forgot-otp', 'view-forgot-reset', 'view-device-otp'];
 
   // ---- Show / hide password (eye button on every password box) ----
   // closed eye = password hidden (••••)   open eye = password visible
@@ -1050,6 +1086,19 @@
       showStatus(error.message, 'error');
       return;
     }
+    // Account Lock: a device this account has never been used on needs a code first (if the lock is on)
+    try{
+      const gate = await supabaseClient.rpc('login_gate', { p_device_id: getDeviceId(), p_label: deviceLabel() });
+      if(gate && !gate.error && gate.data === 'otp'){
+        await supabaseClient.auth.signOut({ scope: 'local' });      // only this login is cancelled, never the other device
+        beginDeviceOtp(contact, isPhone);
+        return;
+      }
+    }catch(err){}                                                    // lock not set up yet (sql-40 not run): carry on as before
+    enterApp();
+  });
+
+  function enterApp(){
     showStatus('Logged in — taking you to the app...', 'success');
     (async function(){
       var dest = 'home.html';
@@ -1062,7 +1111,63 @@
       }catch(e){}
       setTimeout(function(){ location.replace(dest); }, dest === 'home.html' ? 700 : 1500);   // replace: the login page must not sit behind the app in Back history
     })();
-  });
+  }
+
+  // ---- Account Lock: a new device must be known, or the 6-digit code must be entered ----
+  function getDeviceId(){
+    var k = 'fesgo-device-id', v = '';
+    try{ v = localStorage.getItem(k) || ''; }catch(e){}
+    if(v.length < 16){
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+      try{ localStorage.setItem(k, v); }catch(e){}
+    }
+    return v;
+  }
+  function deviceLabel(){
+    var ua = navigator.userAgent || '', os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone' : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Device';
+    var br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'Browser';
+    var app = false; try{ app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone; }catch(e){}
+    return os + ' · ' + (app ? 'Installed app' : br);
+  }
+  let deviceOtp = { contact: '', isPhone: false };
+  function maskContact(c, isPhone){
+    if(isPhone) return c.length > 4 ? '••••' + c.slice(-3) : c;
+    var at = c.indexOf('@'); if(at < 1) return c;
+    return c.slice(0, Math.min(2, at)) + '•••' + c.slice(at);
+  }
+  function clearDeviceBoxes(){ document.querySelectorAll('.otp-box[data-group="device"]').forEach(function(b){ b.value = ''; }); }
+  async function beginDeviceOtp(contact, isPhone){
+    deviceOtp = { contact: contact, isPhone: isPhone };
+    document.getElementById('device-otp-to').textContent = maskContact(contact, isPhone);
+    clearDeviceBoxes();
+    switchView('device-otp');
+    await sendDeviceCode(true);
+    var first = document.querySelector('.otp-box[data-group="device"]'); if(first) first.focus();
+  }
+  async function sendDeviceCode(first){
+    var btn = document.getElementById('device-otp-resend');
+    const opt = { shouldCreateUser: false };
+    const { error } = await supabaseClient.auth.signInWithOtp(deviceOtp.isPhone ? { phone: deviceOtp.contact, options: opt } : { email: deviceOtp.contact, options: opt });
+    if(error){ showStatus(deviceOtp.isPhone ? 'Codes by SMS are not available right now. Please log in with the email of your account instead.' : (error.message || 'Could not send the code. Please try again in a minute.'), 'error'); return; }
+    showStatus(first ? 'We sent you a 6-digit code.' : 'A new code was sent.', 'success');
+    btn.disabled = true; var n = 60; btn.textContent = 'Resend (' + n + ')';   // Supabase allows one email per minute to the same person
+    var iv = setInterval(function(){ n--; if(n <= 0){ clearInterval(iv); btn.disabled = false; btn.textContent = 'Resend'; } else btn.textContent = 'Resend (' + n + ')'; }, 1000);
+  }
+  function resendDeviceCode(){ sendDeviceCode(false); }
+  function cancelDeviceOtp(){ deviceOtp = { contact: '', isPhone: false }; showForm('login'); }
+  async function verifyDeviceCode(){
+    const code = Array.from(document.querySelectorAll('.otp-box[data-group="device"]')).map(function(b){ return b.value; }).join('');
+    if(code.length < 6){ showStatus('Enter the full 6-digit code.', 'error'); return; }
+    const btn = document.getElementById('device-otp-btn');
+    btn.disabled = true; btn.textContent = 'Verifying...';
+    const pay = deviceOtp.isPhone ? { phone: deviceOtp.contact, token: code, type: 'sms' } : { email: deviceOtp.contact, token: code, type: 'email' };
+    const { error } = await supabaseClient.auth.verifyOtp(pay);
+    if(error){ btn.disabled = false; btn.textContent = 'Verify and log in'; showStatus(error.message || 'That code is not correct.', 'error'); return; }
+    const t = await supabaseClient.rpc('trust_device', { p_device_id: getDeviceId(), p_label: deviceLabel() });
+    btn.disabled = false; btn.textContent = 'Verify and log in';
+    if(t && t.error){ await supabaseClient.auth.signOut({ scope: 'local' }); showStatus(t.error.message, 'error'); return; }
+    enterApp();
+  }
 
   document.getElementById('signup-form').addEventListener('submit', async function(e){
     e.preventDefault();
@@ -1210,7 +1315,7 @@
   // sent here by session-guard.js when the account was opened on another device
   try{
     if(new URLSearchParams(location.search).get('kicked')){
-      showStatus('You were logged out because your account was opened on another device.', 'error');
+      document.getElementById('kick-card').classList.add('show');
     }
   }catch(err){}
 </script>

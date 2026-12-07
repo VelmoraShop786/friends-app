@@ -11,7 +11,7 @@
 (function(root){
   'use strict';
   var KEY = 'device-token';
-  var started = false, ended = false, uid = null;
+  var started = false, ended = false, uid = null, claiming = null, lastClaimAt = 0;
   var pollMs = 45000;
 
   function sb(){ return (typeof supabaseClient !== 'undefined') ? supabaseClient : null; }   // top-level const in supabase-config.js
@@ -31,12 +31,20 @@
   // this device becomes the active one
   function claim(existing){
     var c = sb(); if(!c) return Promise.resolve();
+    if(claiming) return claiming;                                   // already on its way: never start a second one
     var t = existing || newToken();
-    setToken(t);
-    return Promise.resolve(c.rpc('claim_session', { p_token: t, p_device: deviceName() })).then(function(r){
-      if(r && r.error) return;                                      // could not claim: stay as we are
+    setToken(t); lastClaimAt = Date.now();
+    var p = Promise.resolve(c.rpc('claim_session', { p_token: t, p_device: deviceName() })).then(function(r){
+      if(r && r.error){                                             // the database did not take it: forget the code, the next check will claim again
+        try{ if(getToken() === t) localStorage.removeItem(KEY); }catch(e){}
+        return;
+      }
       try{ return Promise.resolve(c.auth.signOut({ scope: 'others' })).catch(function(){}); }catch(e){}   // cancel the other devices' logins at Supabase
-    }, function(){});
+    }, function(){
+      try{ if(getToken() === t) localStorage.removeItem(KEY); }catch(e){}
+    }).then(function(){ claiming = null; }, function(){ claiming = null; });
+    claiming = p;
+    return p;
   }
 
   // another device took over: leave everything and go to the login page
@@ -56,10 +64,12 @@
 
   function check(){
     var c = sb(); if(!c || ended || !uid) return Promise.resolve();
+    if(claiming) return claiming;                                    // my own claim is still on its way to the database: do not judge yet
     var t = getToken();
     if(!t) return claim();                                           // first time on this device (or just logged in)
     return Promise.resolve(c.rpc('session_status', { p_token: t })).then(function(r){
       if(!r || r.error) return;                                      // no answer (offline): do nothing
+      if(claiming || Date.now() - lastClaimAt < 8000) return;        // I took the account a moment ago: the old row can still be in the database
       if(r.data === 'other') kicked();
       else if(r.data === 'none') claim(t);                           // nobody has claimed yet: keep my code
     }, function(){});

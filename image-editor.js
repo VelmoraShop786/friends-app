@@ -88,6 +88,16 @@
     work.width = Math.max(1, Math.round(img.naturalWidth * ratio));
     work.height = Math.max(1, Math.round(img.naturalHeight * ratio));
     work.getContext('2d').drawImage(img, 0, 0, work.width, work.height);
+    // a photo whose background was removed (transparent PNG / WebP) must stay transparent: no black fill, no JPEG
+    let hasAlpha = false;
+    if(opts.shape !== 'rect'){
+      try{
+        const t = document.createElement('canvas'); t.width = 64; t.height = 64;
+        const tc = t.getContext('2d'); tc.drawImage(work, 0, 0, 64, 64);
+        const px = tc.getImageData(0, 0, 64, 64).data;
+        for(let i = 3; i < px.length; i += 4){ if(px[i] < 250){ hasAlpha = true; break; } }
+      }catch(e){ hasAlpha = false; }
+    }
     work.className = 'ie-canvas';
     work.style.width = work.width + 'px';
     work.style.height = work.height + 'px';
@@ -234,17 +244,24 @@
         const out = document.createElement('canvas');
         out.width = outW; out.height = outH;
         const ctx = out.getContext('2d');
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, outW, outH);
+        if(!hasAlpha){ ctx.fillStyle = '#000'; ctx.fillRect(0, 0, outW, outH); }   // a normal photo: black behind it when zoomed out; a cut-out photo: transparent
         ctx.imageSmoothingQuality = 'high';
         const k = outW / fw;                       // frame px -> output px
         const dw = work.width * s * k;
         const dh = work.height * s * k;
         ctx.drawImage(work, outW / 2 + cx * k - dw / 2, outH / 2 + cy * k - dh / 2, dw, dh);
-        out.toBlob(blob => {
+        const finish = blob => {
           if(!blob){ doneBtn.disabled = false; toast('Could not save the photo. Try again.'); return; }
           close(blob);
-        }, 'image/jpeg', opts.quality);
+        };
+        if(hasAlpha){
+          out.toBlob(b => {
+            if(b && b.type === 'image/webp') finish(b);              // WebP keeps the transparency and is small
+            else out.toBlob(finish, 'image/png');                      // old browsers: PNG keeps it too
+          }, 'image/webp', 0.92);
+        }else{
+          out.toBlob(finish, 'image/jpeg', opts.quality);
+        }
       });
       doneBtn.focus();
     });
@@ -253,8 +270,10 @@
   // Uploads an edited image to the public Media bucket and returns its public URL.
   // Uses generated file names so spaces / unusual characters in the original name can't break the upload.
   window.uploadImageBlob = async function(blob, folder){
-    const path = folder + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
-    const { error } = await supabaseClient.storage.from('Media').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+    const type = (blob && blob.type) || 'image/jpeg';
+    const ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg';
+    const path = folder + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const { error } = await supabaseClient.storage.from('Media').upload(path, blob, { contentType: type, upsert: true });
     if(error) throw error;
     const { data } = supabaseClient.storage.from('Media').getPublicUrl(path);
     return data.publicUrl;
