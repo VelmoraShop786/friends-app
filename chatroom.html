@@ -717,6 +717,12 @@ html, body{ overscroll-behavior-y: contain; }
   .reply-preview-bar button{
     background:none; border:none; color: var(--ink-soft); font-size:1rem; cursor:pointer; flex-shrink:0;
   }
+  /* dark gold card; when the floating message icon is on screen the card gets shorter so its ✕ stays visible and tappable */
+  body .reply-preview-bar{ background:#2a1f0c; border-left:3px solid #e8b93a; box-shadow:0 -2px 10px rgba(0,0,0,.25); }
+  body .reply-preview-bar .rp-text{ color:#f6e7bb; }
+  body .reply-preview-bar .rp-name{ color:#f0c24a; }
+  body .reply-preview-bar button{ color:#f6e7bb; width:34px; height:34px; font-size:1.1rem; }
+  body.has-fab .reply-preview-bar{ margin-right:68px; }
 
   .composer{
     display:flex;
@@ -1298,6 +1304,7 @@ html, body{ overscroll-behavior-y: contain; }
 <script src="session-guard.js"></script>
 <script src="levels.js"></script>
 <script src="gifts.js"></script>
+<script src="profile-page.js"></script>
 <script src="room-level.js"></script>
 <script src="image-editor.js"></script>
 <script src="room-keeper.js"></script>
@@ -1345,13 +1352,15 @@ html, body{ overscroll-behavior-y: contain; }
   let realtimeMembers = [];
   let dbPresenceRows = [];
 
+  const myJoinAt = Date.now();   // when I entered this room (shared with the others through presence, so everybody sees the same order)
   function selfMember(){
     return {
       id: currentUser.id,
       name: currentProfile?.name || 'You',
       avatarUrl: currentProfile?.avatar_url || null,
       idNumber: currentProfile?.id_number || '',
-      initial: TextPolicy.initial(currentProfile?.name)
+      initial: TextPolicy.initial(currentProfile?.name),
+      at: myJoinAt
     };
   }
 
@@ -1479,9 +1488,10 @@ html, body{ overscroll-behavior-y: contain; }
         const e = entries[0];
         const initial = TextPolicy.initial(e.name);
         rememberProfile(e.name, { userId: e.id, idNumber: e.id_number || '', avatarUrl: e.avatar_url || null, initial });
-        return { id: e.id, name: e.name, avatarUrl: e.avatar_url || null, idNumber: e.id_number || '', initial };
+        return { id: e.id, name: e.name, avatarUrl: e.avatar_url || null, idNumber: e.id_number || '', initial, at: e.at || 0 };
       });
       recomputeOnline();
+      refreshFreshAvatars();
     });
     // A person leaving THIS screen (Keep, or closing the website) no longer frees their seat by itself:
     // Keep must keep the seat, and a closed website is cleaned up by the server after its heartbeat stops.
@@ -1498,7 +1508,7 @@ html, body{ overscroll-behavior-y: contain; }
     });
     channel.subscribe(async (status) => {
       if(status === 'SUBSCRIBED'){
-        await channel.track({ id: currentUser.id, name: currentProfile.name, avatar_url: currentProfile.avatar_url || null, id_number: currentProfile.id_number });
+        await channel.track({ id: currentUser.id, name: currentProfile.name, avatar_url: currentProfile.avatar_url || null, id_number: currentProfile.id_number, at: myJoinAt });
         setTimeout(() => { presenceReady = true; }, 2500);
       }
     });
@@ -1554,26 +1564,51 @@ html, body{ overscroll-behavior-y: contain; }
     return '';
   }
 
+  // Owner first, then admins, then members; inside each group the one who entered the room first comes first.
+  const seenOrder = {}; let seenSeq = 0;
+  let freshAvatar = {};   // userId -> newest avatar_url from the database (a photo changed while the room was open)
+  function sortedOnline(){
+    onlineMembers.forEach(m => { if(!seenOrder[m.id]) seenOrder[m.id] = ++seenSeq; });
+    const rank = { owner:0, admin:1, member:2 };
+    return onlineMembers.slice().sort((a, b) => {
+      const ra = rank[roleOf(a.id)], rb = rank[roleOf(b.id)];
+      if(ra !== rb) return ra - rb;
+      return ((a.at || (1e15 + seenOrder[a.id])) - (b.at || (1e15 + seenOrder[b.id])));
+    });
+  }
+  function avOf(m){ return freshAvatar[m.id] || m.avatarUrl; }
+  let freshBusy = false;
+  async function refreshFreshAvatars(){
+    if(freshBusy || !onlineMembers.length) return; freshBusy = true;
+    try{
+      const { data } = await supabaseClient.from('profiles').select('id, avatar_url').in('id', onlineMembers.map(m => m.id).slice(0, 80));
+      let changed = false;
+      (data || []).forEach(p => { if((freshAvatar[p.id] || null) !== (p.avatar_url || null)){ freshAvatar[p.id] = p.avatar_url || null; changed = true; } });
+      if(changed) renderMembersStack();
+    }catch(err){}
+    freshBusy = false;
+  }
+  setInterval(refreshFreshAvatars, 15000);
   function renderMembersStack(){
     const stack = document.getElementById('members-stack');
-    stack.innerHTML = onlineMembers.map(m => {
+    stack.innerHTML = sortedOnline().map(m => {
       const isMe = m.id === currentUser.id;
       const banned = roomMembers[m.id]?.banned ? '<span class="ban-badge">🚫</span>' : '';
-      return `<div class="stack-avatar" onclick="openProfileFor('${attrJs(m.id)}','${attrJs(m.name)}')">${avatarHtml(m.avatarUrl, isMe ? 'Me' : m.initial)}${banned}</div>`;
+      return `<div class="stack-avatar" onclick="openProfileFor('${attrJs(m.id)}','${attrJs(m.name)}')">${avatarHtml(avOf(m), isMe ? 'Me' : m.initial)}${banned}</div>`;
     }).join('');
     document.getElementById('member-count-badge').textContent = onlineMembers.length;
   }
 
   function openMembersModal(){
     document.getElementById('modal-user-count').textContent = onlineMembers.length;
-    document.getElementById('members-modal-list').innerHTML = onlineMembers.map(m => {
+    document.getElementById('members-modal-list').innerHTML = sortedOnline().map(m => {
       const isMe = m.id === currentUser.id;
       const role = roleOf(m.id);
       const sub = (role === 'owner' ? 'Room owner' : (role === 'admin' ? 'Admin' : 'Member')) + (m.away ? ' · away' : '');
       const banned = roomMembers[m.id]?.banned ? '<span class="ban-badge" style="position:static; margin-left:6px; display:inline-flex;">🚫</span>' : '';
       return `
       <div class="modal-member-row" onclick="openProfileFor('${attrJs(m.id)}','${attrJs(m.name)}')">
-        <div class="avatar" data-fr="${escapeHtml(m.id)}" style="position:relative;">${avatarHtml(m.avatarUrl, isMe ? 'Me' : m.initial)}</div>
+        <div class="avatar" data-fr="${escapeHtml(m.id)}" style="position:relative;">${avatarHtml(avOf(m), isMe ? 'Me' : m.initial)}</div>
         <div>
           <div class="name copyable">${escapeHtml(m.name)}${banned}${Safety.isBlocked(m.id) ? '<span class="blocked-chip">Blocked</span>' : ''}</div>
           <div class="sub">${sub}</div>
@@ -1622,6 +1657,7 @@ html, body{ overscroll-behavior-y: contain; }
       if(viewToken === profileViewToken && extras) ProfileExtras.render(pillsEl, bioEl, extras);
     });
     renderProfileRoleAndActions();
+    if(window.ProfilePage && p.userId) ProfilePage.fill({ userId: p.userId, isMe: !!(currentUser && p.userId === currentUser.id), level: true });
     document.getElementById('profile-modal').classList.add('show');
   }
   function closeProfileModal(){
@@ -2303,6 +2339,7 @@ html, body{ overscroll-behavior-y: contain; }
   function paintMsgFab(){
     const n = Notify.state.total;
     msEl('msg-fab').classList.toggle('show', n > 0);          // no notification -> no icon
+    document.body.classList.toggle('has-fab', n > 0);          // the reply card gets shorter while the icon is there
     msEl('msg-fab-badge').textContent = Notify.badgeText(n);
   }
   async function msEnsureProfiles(ids){

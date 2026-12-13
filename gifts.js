@@ -21,9 +21,9 @@
   var css = document.createElement('style');
   css.textContent =
     '.gf-ico{ width:15px; height:15px; flex:none; }' +
-    '.gf-sec{ width:100%; max-width:340px; box-sizing:border-box; background:var(--card,#fff); border:1px solid var(--line,#e3d3a0); border-radius:14px; padding:10px 12px 8px; margin:0 0 12px; }' +
+    '.gf-sec{ width:100%; max-width:none; box-sizing:border-box; background:none; border:0; border-radius:0; padding:0 16px; margin:16px 0 4px; }' +
     '.gf-sec-title{ font:700 .95rem Inter,system-ui,sans-serif; color:var(--ink,#4a3208); margin:0 0 6px 2px; }' +
-    '.gf-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px 4px; max-height:200px; overflow-y:auto; -webkit-overflow-scrolling:touch; }' +
+    '.gf-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px 4px; max-height:260px; overflow-y:auto; -webkit-overflow-scrolling:touch; }' +
     '.gf-it{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:2px 0; }' +
     '.gf-it img{ width:52px; height:52px; object-fit:contain; }' +
     '.gf-it b{ font:800 .82rem Inter,system-ui,sans-serif; color:var(--ink,#4a3208); }';
@@ -76,7 +76,7 @@
       if(mine !== token) return;
       var rows = (res[1] || []).filter(function(x){ return byId(x.gift_id); });
       if(!rows.length) return;
-      host.innerHTML = '<div class="gf-sec-title">Gifts</div><div class="gf-grid">' + rows.map(function(x){
+      host.innerHTML = '<div class="pp-tag"><span>Gifts</span></div><div class="gf-grid">' + rows.map(function(x){
         var g = byId(x.gift_id);
         return '<div class="gf-it"><img src="' + esc(g.image) + '" alt="" onerror="this.style.visibility=\'hidden\'"><b>×' + Number(x.count) + '</b></div>';
       }).join('') + '</div>';

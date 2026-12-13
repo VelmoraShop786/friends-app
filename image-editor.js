@@ -12,11 +12,13 @@
 (function(){
   const PRESETS = {
     // Round profile picture
-    avatar: { shape: 'circle',  aspect: 1,      outWidth: 512,  title: 'Profile picture' },
+    avatar: { shape: 'circle',  aspect: 1,      outWidth: 512,  title: 'Profile picture', animated: true, maxAnimatedBytes: 2 * 1024 * 1024 },   // a GIF may be used as it is (a moving profile picture)
     // Room picture (rounded square)
     room:   { shape: 'rounded', aspect: 1,      outWidth: 512,  title: 'Room picture' },
     // Full-screen phone background (app theme, room theme, default room theme)
-    theme:  { shape: 'rect',    aspect: 9 / 19, outWidth: 1080, title: 'Background' }
+    theme:  { shape: 'rect',    aspect: 9 / 19, outWidth: 1080, title: 'Background' },
+    // Profile cover photo (wide)
+    cover:  { shape: 'rect',    aspect: 16 / 10, outWidth: 1080, title: 'Cover photo' }
   };
   window.IMAGE_PRESETS = PRESETS;
 
@@ -77,6 +79,27 @@
   window.openImageEditor = async function(file, options){
     if(!file) return null;
     const opts = Object.assign({ shape:'circle', aspect:1, outWidth:512, title:'Adjust photo', quality:0.9 }, options || {});
+    // a GIF profile picture keeps moving: it is NOT redrawn on a canvas (that would freeze it), the file is used as it is
+    if(opts.animated && file.type === 'image/gif'){
+      if(file.size > (opts.maxAnimatedBytes || 2 * 1024 * 1024)){
+        toast('This GIF is too big. Please use a GIF under ' + Math.round((opts.maxAnimatedBytes || 2097152) / 1048576) + ' MB.');
+        return null;
+      }
+      // a moving picture is a Shop item (the database refuses it too): ask what I own
+      let owns = true;
+      try{
+        if(typeof supabaseClient !== 'undefined'){
+          const r = await supabaseClient.rpc('my_shop_items');
+          if(r && !r.error) owns = Array.isArray(r.data) && r.data.indexOf('gif_avatar') >= 0;
+        }
+      }catch(err){ owns = true; }
+      if(!owns){
+        toast('The moving profile picture is a Shop item. Buy it in the Shop first.');
+        if(typeof window.openShopPage === 'function') window.openShopPage('gif_avatar');
+        return null;
+      }
+      return file;
+    }
     injectCss();
 
     let img;
@@ -271,7 +294,7 @@
   // Uses generated file names so spaces / unusual characters in the original name can't break the upload.
   window.uploadImageBlob = async function(blob, folder){
     const type = (blob && blob.type) || 'image/jpeg';
-    const ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg';
+    const ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : type === 'image/gif' ? 'gif' : 'jpg';
     const path = folder + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
     const { error } = await supabaseClient.storage.from('Media').upload(path, blob, { contentType: type, upsert: true });
     if(error) throw error;

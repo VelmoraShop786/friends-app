@@ -102,6 +102,26 @@
     -webkit-tap-highlight-color:transparent;
   }
   .you-edit-btn:active{ transform:translateY(-50%) scale(.93); }
+  .you-shop-btn{
+    position:absolute; left:16px; top:50%; transform:translateY(-50%);
+    width:44px; height:44px; border-radius:50%; border:0; padding:0; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; color:#3a2200;
+    background:linear-gradient(180deg,#ffe58a,#e0a21b);
+    box-shadow:0 2px 6px rgba(120,80,0,.4), inset 0 1px 0 rgba(255,255,255,.55);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .you-shop-btn:active{ transform:translateY(-50%) scale(.93); }
+  /* Shop page */
+  .sh-bal{ margin-left:auto; display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:12px; font-weight:800; font-size:.85rem; background:var(--card,#fff); border:1px solid var(--line,#e3ece8); color:var(--ink); }
+  .sh-item{ display:flex; gap:12px; align-items:center; padding:14px; margin-bottom:10px; border-radius:16px; background:var(--card,#fff); border:1px solid var(--line,#e3ece8); }
+  .sh-ic{ flex:none; width:58px; height:58px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 35% 30%,#ffe9a0,#f0c24a 55%,#b8800f); box-shadow:0 3px 10px rgba(240,194,74,.3); }
+  .sh-tx{ flex:1; min-width:0; }
+  .sh-tx b{ display:block; font-size:1rem; color:var(--ink); }
+  .sh-tx small{ display:block; margin:2px 0 6px; color:var(--ink-soft,#6a8279); font-size:.8rem; line-height:1.35; }
+  .sh-price{ display:inline-flex; align-items:center; gap:5px; font-weight:800; color:var(--ink); font-size:.9rem; }
+  .sh-btn{ flex:none; border:0; border-radius:12px; padding:10px 16px; font:800 .9rem Inter,system-ui,sans-serif; color:#2a1602; background:linear-gradient(180deg,#ffd978,#d9a021); box-shadow:0 2px 0 #8a5a08; cursor:pointer; }
+  .sh-btn:disabled{ opacity:.5; box-shadow:none; }
+  .sh-owned{ flex:none; padding:8px 12px; border-radius:12px; font-weight:800; font-size:.8rem; background:rgba(224,162,27,.2); color:#b8800f; }
   #you-pills{ margin: 10px 0 0; }
   #you-bio{ margin: 10px 0 0; }
   .you-extras-gap{ height:24px; flex-shrink:0; }
@@ -765,6 +785,9 @@
     <input type="file" id="my-avatar-input" accept="image/*" style="display:none" onchange="changeMyAvatar(this.files[0])">
     <div class="you-name copyable">You</div>
     <div class="you-id-row">
+      <button type="button" class="you-shop-btn" onclick="openShopPage()" aria-label="Shop" title="Shop">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      </button>
       <div class="you-id copyable"></div>
       <button type="button" class="you-edit-btn" onclick="openEditProfile()" aria-label="Edit profile" title="Edit profile">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8 8 16l1.2-4z"/></svg>
@@ -894,8 +917,8 @@
       <div class="game-title">Games</div>
       <div class="game-right">
         <div class="wl-chips" id="game-wallet"></div>
-        <button type="button" class="game-dots" id="game-menu-btn" onclick="openMenuPage()" aria-label="Menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+        <button type="button" class="game-dots" id="game-menu-btn" onclick="openMenuPage()" aria-label="Settings">
+          <img src="settings-icon.png" alt="" width="30" height="30" style="display:block; width:30px; height:30px; pointer-events:none;">
         </button>
       </div>
     </div>
@@ -1018,6 +1041,17 @@
     </div>
   </div>
 
+  <div class="profile-modal" id="shop-page">
+    <div class="profile-modal-header ep-header">
+      <button class="icon-btn" onclick="closeShopPage()" title="Back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="ep-title">Shop</span>
+      <span class="sh-bal" id="shop-bal"></span>
+    </div>
+    <div class="ep-body"><div id="shop-list"></div></div>
+  </div>
+
   <div class="profile-modal" id="system-modal">
     <div class="profile-modal-header ep-header">
       <button class="icon-btn" onclick="closeSystemModal()" title="Back">
@@ -1086,6 +1120,7 @@
 <script src="notify.js"></script>
 <script src="levels.js"></script>
 <script src="gifts.js"></script>
+<script src="profile-page.js"></script>
 <script src="frames.js"></script>
 <script src="session-guard.js"></script>
 <script src="settings.js"></script>
@@ -1315,6 +1350,45 @@
   function openLudo(){ location.href = 'ludo.html'; }
 
   // Game page 3-dots: opens the full Settings page (room to grow: more items can be added to it later)
+  // ---------------------------------------------------------------- Shop
+  let shopFocus = null;
+  function shGem(){ return (window.Wallet && Wallet.gemSvg) ? Wallet.gemSvg : '&#9670;'; }
+  function shFmt(n){ return Number(n || 0).toLocaleString('en-US'); }
+  async function renderShop(){
+    const box = document.getElementById('shop-list'), bal = document.getElementById('shop-bal');
+    let items = [], owned = [], w = null;
+    try{
+      const [a, b, c] = await Promise.all([
+        supabaseClient.from('shop_items').select('id,name,description,currency,price,sort').order('sort', { ascending: true }),
+        supabaseClient.rpc('my_shop_items'),
+        supabaseClient.rpc('get_wallet')
+      ]);
+      items = (a && a.data) || []; owned = (b && b.data) || []; w = (c && c.data) || null;
+    }catch(e){}
+    if(w) bal.innerHTML = shGem() + shFmt(w.diamonds);
+    if(!items.length){ box.innerHTML = '<p class="lk-note">The Shop is not open yet. Please try again later.</p>'; return; }
+    box.innerHTML = items.map(it => {
+      const has = owned.indexOf(it.id) >= 0;
+      return '<div class="sh-item"><div class="sh-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3a2200" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div>' +
+             '<div class="sh-tx"><b>' + lkEsc(it.name) + '</b><small>' + lkEsc(it.description || '') + '</small><span class="sh-price">' + shGem() + shFmt(it.price) + '</span></div>' +
+             (has ? '<span class="sh-owned">Owned</span>' : '<button class="sh-btn" onclick="buyShopItem(\'' + lkEsc(it.id) + '\')">Buy</button>') + '</div>';
+    }).join('');
+  }
+  async function openShopPage(itemId){ shopFocus = itemId || null; document.getElementById('shop-page').classList.add('show'); await renderShop(); }
+  window.openShopPage = openShopPage;
+  function closeShopPage(){ document.getElementById('shop-page').classList.remove('show'); }
+  async function buyShopItem(id){
+    let it = null;
+    try{ const r = await supabaseClient.from('shop_items').select('name,price').eq('id', id).maybeSingle(); it = r && r.data; }catch(e){}
+    if(!it) return;
+    if(!confirm('Buy "' + it.name + '" for ' + shFmt(it.price) + ' diamonds?')) return;
+    const r = await supabaseClient.rpc('buy_shop_item', { p_item: id });
+    if(r && r.error){ alert(r.error.message); return; }
+    try{ if(window.Wallet) Wallet.refresh(); }catch(e){}
+    alert('Done! "' + it.name + '" is yours.' + (id === 'gif_avatar' ? ' You can now choose a GIF as your profile picture.' : ''));
+    await renderShop();
+  }
+
   // ---------------------------------------------------------------- Account Lock
   let lkState = null;
   function lkEsc(t){ return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
@@ -1428,6 +1502,7 @@
     ProfileExtras.render(pillsEl, bioEl, null);
     document.getElementById('profile-modal-avatar').removeAttribute('data-fr');
     const token = ++profileModalToken;
+    if(window.ProfilePage) ProfilePage.reset();
     const safetyEl = document.getElementById('profile-modal-safety');
     safetyEl.style.display = 'none';
     const lvEl = document.getElementById('profile-modal-level');
@@ -1439,7 +1514,8 @@
         Safety.renderButtons(safetyEl, { userId: extras.id, name });   // Block + Report (hidden on your own profile)
         Levels.showFor(lvEl, extras.id);
         Gifts.renderProfile(gfEl, extras.id);   // the gifts this person received
-        document.getElementById('profile-modal-avatar').setAttribute('data-fr', extras.id);   // their frame                               // their level (tap it to open / close the XP bar)
+        document.getElementById('profile-modal-avatar').setAttribute('data-fr', extras.id);
+        if(window.ProfilePage) ProfilePage.fill({ userId: extras.id, isMe: !!(currentUser && currentUser.id === extras.id) });   // their frame                               // their level (tap it to open / close the XP bar)
       }
     });
     document.getElementById('profile-modal').classList.add('show');

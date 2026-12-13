@@ -178,6 +178,9 @@
   .bchip{ width:34px; height:34px; border-radius:10px; border:2px solid #e0b050; background:linear-gradient(145deg,#3a3a42,#0c0c10); color:#ffe08a; font:800 1.1rem 'Inter',sans-serif; cursor:pointer; animation:chipin .25s ease-out; }
   .bchip.sel{ transform:translateY(-3px); box-shadow:0 0 0 3px rgba(255,214,120,.85), 0 0 12px rgba(255,200,80,.8); }
   .bchip.dim{ opacity:.35; cursor:default; }
+  /* the stored numbers of the token I tapped, shown right above it (no popup): tap one and the token moves */
+  .numpick{ position:absolute; z-index:30; display:flex; gap:6px; padding:6px 8px; border-radius:16px; background:rgba(22,15,6,.94); border:1.5px solid #e0b050; box-shadow:0 4px 14px rgba(0,0,0,.5); animation:chipin .16s ease-out; }
+  .numpick .bchip{ width:38px; height:38px; font-size:1.2rem; cursor:pointer; }
   .bchip.ro{ cursor:default; width:28px; height:28px; font-size:.95rem; }
   .rl{ font-size:.72rem; font-weight:700; margin-left:4px; padding:3px 8px; border-radius:999px; background:rgba(255,214,120,.25); }
   @keyframes chipin{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
@@ -752,7 +755,7 @@
     if(st.turn_seat === st.my_seat){
       const usable = Object.keys(st.legal_map || {}).length;
       if(st.phase === 'roll') return usable ? 'Throw again, or move a glowing token' : 'Your turn: tap the dice';
-      return usable > 1 && !selNum ? 'Pick a number, then a glowing token' : 'Tap a glowing token';
+      return 'Tap a glowing token';
     }
     const p = st.players.find(x => x.seat === st.turn_seat);
     return p ? (p.is_bot ? 'Computer' : p.name) + ' is playing...' : '';
@@ -1162,6 +1165,7 @@
     }));
   }
   function syncTokens(st){
+    hideNumPick();
     st.players.forEach(p => { for(let i = 0; i < 4; i++) disp[p.seat + '-' + i] = p.tokens[i]; });
     drawTokens(st);
     const mineTurn = st.status === 'playing' && st.turn_seat === st.my_seat;
@@ -1250,11 +1254,27 @@
       const mine = p.seat === st.my_seat, turn = playing && st.turn_seat === p.seat;
       const bank = turn ? (st.bank || []) : [];
       if(!bank.length){ el.innerHTML = '<span class="pname">' + esc(p.is_bot ? 'Bot' : p.name) + (mine ? ' (you)' : '') + '</span>'; return; }
-      const chips = bank.map(n => '<button class="bchip ' + (mine ? '' : 'ro ') + (mine && selNum === n ? 'sel ' : '') + (m[n] ? '' : 'dim') + '"' + (mine && m[n] ? ' onclick="pickNum(' + n + ')"' : '') + '>' + n + '</button>').join('');
+      const chips = bank.map(n => '<span class="bchip ro ' + (mine && !m[n] ? 'dim' : '') + '">' + n + '</span>').join('');   // only shown here: the number is chosen on the token itself
       const rl = st.rolls_left > 0 ? '<span class="rl">Throws: <b>' + st.rolls_left + '</b></span>' : '';
       el.innerHTML = chips + rl;
     });
   }
+  function hideNumPick(){ const o = document.getElementById('numpick'); if(o) o.remove(); }
+  function showNumPick(idx, nums){
+    hideNumPick();
+    const board = $('board'), tok = $('tok-' + G.my_seat + '-' + idx); if(!board || !tok) return;
+    const order = (G.bank || []).filter((n, i, a) => nums.includes(n) && a.indexOf(n) === i);
+    const box = document.createElement('div'); box.className = 'numpick'; box.id = 'numpick';
+    box.innerHTML = order.map(n => '<button class="bchip" data-n="' + n + '">' + n + '</button>').join('');
+    box.onclick = e => { const b = e.target.closest('.bchip'); if(!b) return; e.stopPropagation(); selNum = +b.dataset.n; selUser = true; tapToken(G.my_seat, idx); };
+    board.appendChild(box);
+    const W = board.clientWidth, H = board.clientHeight, w = box.offsetWidth, h = box.offsetHeight;
+    const cx = tok.offsetLeft, cy = tok.offsetTop, r = tok.offsetHeight / 2 + 8;
+    let x = Math.max(4, Math.min(W - w - 4, cx - w / 2));
+    let y = cy - r - h; if(y < 4) y = Math.min(H - h - 4, cy + r);      // no room above the token: show them under it
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+  }
+  document.addEventListener('click', e => { if(!e.target.closest('#numpick') && !e.target.closest('.tok')) hideNumPick(); });
   function pickNum(n){
     if(!G || G.status !== 'playing' || G.turn_seat !== G.my_seat || !((G.legal_map || {})[n])) return;
     selNum = n; selUser = true; renderBank(G); syncTokens(G); say(statusLine(G));
@@ -1316,11 +1336,12 @@
     if(!n){
       const c = Object.keys(m).filter(k => m[k].includes(idx));
       if(c.length === 1) n = +c[0];
-      else if(c.length > 1){ toast('Pick a number first'); return; }
+      else if(c.length > 1){ showNumPick(idx, c.map(Number)); return; }
     }
+    hideNumPick();
     if(!n || !(m[n] || []).includes(idx)) return;
     acting = true;
-    try{ ingest(await rpc('ludo_move', { p_game: gameId, p_token: idx, p_num: n })); selNum = null; selUser = false; }catch(e){ toast(errText(e)); refresh(); }
+    try{ ingest(await rpc('ludo_move', { p_game: gameId, p_token: idx, p_num: n })); selNum = null; selUser = false; }catch(e){ selNum = null; selUser = false; toast(errText(e)); refresh(); }
     acting = false;
   }
   function maybeAuto(st){       // no throws left, only one number and only one token can move: move it for the player
