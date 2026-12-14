@@ -113,7 +113,7 @@
         var res = await c.from('profiles').update({ supported_room_id: val }).eq('id', me);
         ov.remove();
         if(res && res.error){ if(typeof root.showToast === 'function') root.showToast('Could not save. Run sql-47 first.'); return; }
-        fill({ userId: me, isMe: true });
+        if(b.after) b.after(); else fill({ userId: me, isMe: true });
       }; });
     }
     draw(); document.body.appendChild(ov);
@@ -128,20 +128,7 @@
     if(mine !== token) return;
     var p = (pr && pr.data) || {};
     setCover(b, p.cover_url);
-    b.cam.onclick = function(){
-      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-      inp.onchange = async function(){
-        var f = inp.files && inp.files[0]; if(!f) return;
-        try{
-          var blob = await openImageEditor(f, IMAGE_PRESETS.cover); if(!blob) return;
-          var url = await uploadImageBlob(blob, 'covers');
-          var r = await c.from('profiles').update({ cover_url: url }).eq('id', uid);
-          if(r && r.error) throw r.error;
-          setCover(b, url);
-        }catch(err){ if(typeof root.showToast === 'function') root.showToast('Could not change the cover photo.'); }
-      };
-      inp.click();
-    };
+    b.cam.onclick = function(){ changeCover(uid, function(url){ setCover(b, url); }); };
     var cnt = await Promise.all([
       c.from('gift_log').select('id', { count: 'exact', head: true }).eq('sender_id', uid),
       c.from('gift_log').select('id', { count: 'exact', head: true }).eq('receiver_id', uid)
@@ -156,6 +143,34 @@
     if(mine !== token) return;
     paintRooms(b, myRoom, supRoom, !!o.isMe, ns[0], ns[1]);
   }
+  // the Voice Room rows (My Room / Supported Room) inside any box, e.g. on the You tab
+  async function roomsInto(box, uid, isMe){
+    var c = sb(); if(!c || !box || !uid) return;
+    var pr = await c.from('profiles').select('supported_room_id').eq('id', uid).maybeSingle();
+    var p = (pr && pr.data) || {};
+    var mr = await c.from('rooms').select('id,name,picture_url').eq('owner_id', uid).or('is_official.is.null,is_official.eq.false').limit(1);
+    var sr = p.supported_room_id ? await c.from('rooms').select('id,name,picture_url').eq('id', p.supported_room_id).maybeSingle() : null;
+    var myRoom = (mr && mr.data && mr.data[0]) || null, supRoom = (sr && sr.data) || null;
+    var ns = await Promise.all([myRoom ? online(c, myRoom.id) : 0, supRoom ? online(c, supRoom.id) : 0]);
+    paintRooms({ rooms: box, me: isMe ? uid : null, after: function(){ roomsInto(box, uid, isMe); } }, myRoom, supRoom, !!isMe, ns[0], ns[1]);
+  }
   function reset(){ var b = build(); if(!b) return; token++; b.menu.classList.remove('show'); setCover(b, null); b.stats.style.display = 'none'; b.rooms.style.display = 'none'; b.cam.style.display = 'none'; }
-  root.ProfilePage = { fill: fill, reset: reset };
+  // pick, crop and save a new cover photo for the logged-in user
+  function changeCover(uid, done){
+    var c = sb(); if(!c || !uid) return;
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = async function(){
+      var f = inp.files && inp.files[0]; if(!f) return;
+      try{
+        var blob = await openImageEditor(f, IMAGE_PRESETS.cover); if(!blob) return;
+        var url = await uploadImageBlob(blob, 'covers');
+        var r = await c.from('profiles').update({ cover_url: url }).eq('id', uid);
+        if(r && r.error) throw r.error;
+        if(done) done(url);
+        if(typeof root.showToast === 'function') root.showToast('Cover photo updated');
+      }catch(err){ if(typeof root.showToast === 'function') root.showToast('Could not change the cover photo. Did you run sql-47?'); }
+    };
+    inp.click();
+  }
+  root.ProfilePage = { fill: fill, reset: reset, changeCover: changeCover, roomsInto: roomsInto };
 })(window);

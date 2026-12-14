@@ -14,7 +14,7 @@
 
    Public API (window.Frames):
      Frames.keyOf(userId) / Frames.set(userId, key)
-     Frames.openPicker({ userId, sourceEl, onUploadPhoto, startTab })   -> the popup (Profile Photo | Profile Frame)
+     Frames.openPicker({ userId, sourceEl, onUploadPhoto, onUploadGif (optional: opens the phone's file list for .gif files), startTab })   -> the popup (Profile Photo | Profile Frame)
    ========================================================================== */
 (function(root){
   'use strict';
@@ -331,12 +331,15 @@
       if(picker.tab === 'photo'){
         var ek = currentKey();
         pane.innerHTML = '<div class="frp-photo"><div class="frp-big' + '" data-fr-key="' + esc(ek || '') + '" data-fr-live' + avatarAttrs(src) + '>' + esc(src.txt) + '</div>' +
-          '<button type="button" class="frp-act" id="frp-up">Upload new photo</button></div>' +
+          '<button type="button" class="frp-act" id="frp-up">Upload new photo</button>' +
+          (typeof opts.onUploadGif === 'function' ? '<button type="button" class="frp-act" id="frp-gif" style="margin-top:8px;">Upload moving picture (GIF)</button>' : '') + '</div>' +
           '<div class="frp-note">Choose a picture from your phone. You can crop it before saving.</div>';
         pane.querySelector('#frp-up').addEventListener('click', function(){
           closePicker();
           if(typeof opts.onUploadPhoto === 'function') opts.onUploadPhoto();
         });
+        var gifBtn = pane.querySelector('#frp-gif');
+        if(gifBtn) gifBtn.addEventListener('click', function(){ closePicker(); opts.onUploadGif(); });
         return;
       }
       // frame tab

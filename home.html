@@ -75,7 +75,9 @@
   .screen.active{ display:flex; }
 
   /* ---------- You tab ---------- */
-  #screen-you{ align-items:center; padding-top: 50px; }
+  #screen-you{ align-items:center; padding-top: 50px; position:relative; }
+  .you-cover-btn{ position:absolute; top:12px; right:12px; z-index:3; width:46px; height:46px; border:0; padding:0; background:none; cursor:pointer; filter:drop-shadow(0 2px 3px rgba(0,0,0,.4)); -webkit-tap-highlight-color:transparent; }
+  .you-cover-btn:active{ transform:scale(.93); }
   #screen-you > *{ flex-shrink:0; }   /* a tall page scrolls; it must never squeeze the profile picture flat */
   /* cut-out profile pictures: the empty space of a transparent photo shows nothing behind it */
   .avatar:has(> img), .msg-avatar:has(> img), .stack-avatar:has(> img), .gw-av:has(> img), .bl-av:has(> img), .profile-modal-avatar:has(> img), .nav-avatar:has(> img){ background:transparent !important; }
@@ -97,8 +99,7 @@
     position:absolute; right:16px; top:50%; transform:translateY(-50%);
     width:44px; height:44px; border-radius:50%; border:0; padding:0; cursor:pointer;
     display:flex; align-items:center; justify-content:center; color:#fff;
-    background:linear-gradient(180deg,#4fdcb0,#1fb58a);
-    box-shadow:0 2px 6px rgba(20,120,90,.35), inset 0 1px 0 rgba(255,255,255,.45);
+    background:none; box-shadow:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));
     -webkit-tap-highlight-color:transparent;
   }
   .you-edit-btn:active{ transform:translateY(-50%) scale(.93); }
@@ -106,8 +107,7 @@
     position:absolute; left:16px; top:50%; transform:translateY(-50%);
     width:44px; height:44px; border-radius:50%; border:0; padding:0; cursor:pointer;
     display:flex; align-items:center; justify-content:center; color:#3a2200;
-    background:linear-gradient(180deg,#ffe58a,#e0a21b);
-    box-shadow:0 2px 6px rgba(120,80,0,.4), inset 0 1px 0 rgba(255,255,255,.55);
+    background:none; box-shadow:none;
     -webkit-tap-highlight-color:transparent;
   }
   .you-shop-btn:active{ transform:translateY(-50%) scale(.93); }
@@ -154,7 +154,7 @@
   .you-card span.arrow{ color: var(--ink-soft); }
 
   /* ---------- Chat tab (rooms) ---------- */
-  #screen-chat{ padding: 14px 16px 24px; }
+  #screen-chat{ padding: 14px 16px calc(120px + env(safe-area-inset-bottom, 0px)); }   /* room 'Name / ID' under the bottom bar could not be scrolled to */
   .section-title{ font-size:0.8rem; font-weight:700; color: var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:12px; }
   .room-card{
     position:relative;
@@ -781,16 +781,18 @@
 
   <!-- YOU -->
   <div class="screen" id="screen-you">
+    <button type="button" class="you-cover-btn" onclick="changeMyCover()" aria-label="Cover photo" title="Change cover photo"><svg width="42" height="42" viewBox="0 0 64 64"><defs><linearGradient id="gcm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#e8b53a"/><stop offset="1" stop-color="#b07a12"/></linearGradient></defs><g stroke="#6b4410" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 20h12l4-7h16l4 7h12a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4z" fill="url(#gcm)"/><circle cx="32" cy="38" r="11" fill="#fff1c0"/><circle cx="32" cy="38" r="6" fill="#6b4410" stroke="none"/></g></svg></button>
     <div class="you-avatar" onclick="openMyPicker()" style="cursor:pointer;">Me</div>
     <input type="file" id="my-avatar-input" accept="image/*" style="display:none" onchange="changeMyAvatar(this.files[0])">
+    <input type="file" id="my-gif-input" accept="image/gif,.gif" style="display:none" onchange="changeMyAvatar(this.files[0]); this.value='';">
     <div class="you-name copyable">You</div>
     <div class="you-id-row">
       <button type="button" class="you-shop-btn" onclick="openShopPage()" aria-label="Shop" title="Shop">
-        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <img src="shop-icon.png" alt="" width="38" height="38" style="display:block; width:38px; height:38px; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));">
       </button>
       <div class="you-id copyable"></div>
       <button type="button" class="you-edit-btn" onclick="openEditProfile()" aria-label="Edit profile" title="Edit profile">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8 8 16l1.2-4z"/></svg>
+        <svg width="40" height="40" viewBox="0 0 64 64"><defs><linearGradient id="gpn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#e8b53a"/><stop offset="1" stop-color="#b07a12"/></linearGradient></defs><g stroke="#6b4410" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><path d="M44 8l12 12-30 30-16 4 4-16z" fill="url(#gpn)"/><path d="M38 14l12 12M14 38l12 12" fill="none" stroke-width="2.5"/><path d="M10 54l3-12 9 9z" fill="#f6e7bb" stroke-width="2.5"/><path d="M10 54l1.5-6 4.5 4.5z" fill="#6b4410" stroke="none"/></g></svg>
       </button>
     </div>
     <div class="pf-pills" id="you-pills" style="display:none;"></div>
@@ -799,6 +801,7 @@
     <div id="my-level"></div>
     <div class="wl-card" id="you-wallet" style="display:none;"></div>
     <div class="you-card" id="owner-panel-link" style="display:none;" onclick="showScreen('owner')"><span>👑 Owner Panel</span><span class="arrow">›</span></div>
+    <div class="pp-sec" id="my-rooms" style="max-width:none;"></div>
     <div class="gf-sec" id="my-gifts" style="display:none; margin:12px auto 0;"></div>
   </div>
 
@@ -1203,7 +1206,8 @@
     Frames.openPicker({
       userId: currentUser.id,
       sourceEl: document.querySelector('.you-avatar'),
-      onUploadPhoto: () => document.getElementById('my-avatar-input').click()
+      onUploadPhoto: () => document.getElementById('my-avatar-input').click(),
+      onUploadGif: () => document.getElementById('my-gif-input').click()   // opens the phone's FILE list, so GIFs in Downloads show too
     });
   }
 
@@ -1286,6 +1290,7 @@
     document.querySelectorAll('#ep-gender button').forEach(b => b.classList.toggle('active', b.getAttribute('data-v') === epGender));
   }
 
+  function changeMyCover(){ if(window.ProfilePage && currentUser) ProfilePage.changeCover(currentUser.id); }
   function openEditProfile(){
     if(!currentProfile) return;
     const p = currentProfile;
@@ -1475,7 +1480,7 @@
     try{ sessionStorage.setItem('home-active-tab', name); }catch(err){}   // remembered only while the app stays open: a fresh open / login always lands on Game
     if(name === 'chat' && typeof refreshChatScreen === 'function') refreshChatScreen();   // fresh Recently list + live counts
     if(name === 'owner' && typeof loadReports === 'function') loadReports();
-    if(name === 'you' && typeof currentUser !== 'undefined' && currentUser){ try{ Gifts.renderProfile(document.getElementById('my-gifts'), currentUser.id); }catch(err){} }   // new gifts since last time
+    if(name === 'you' && typeof currentUser !== 'undefined' && currentUser){ try{ Gifts.renderProfile(document.getElementById('my-gifts'), currentUser.id); ProfilePage.roomsInto(document.getElementById('my-rooms'), currentUser.id, true); }catch(err){} }   // new gifts since last time
   }
 
   async function confirmLogout(){
@@ -2537,6 +2542,7 @@
       document.querySelectorAll('.you-avatar, .nav-avatar').forEach(el => el.setAttribute('data-fr', currentUser.id));   // my frame
       try{ ProfileExtras.setMe(currentUser.id); Settings.sync(); }catch(err){}      // my own details are never hidden from me; my notification choices apply on this phone
       try{ Levels.startMine(currentUser.id, Levels.mount(document.getElementById('my-level'), { about: true })); }catch(err){}
+      try{ ProfilePage.roomsInto(document.getElementById('my-rooms'), currentUser.id, true); }catch(err){}   // Voice Room (My Room / Supported Room), above my gifts
       try{ Gifts.renderProfile(document.getElementById('my-gifts'), currentUser.id); }catch(err){}   // my gifts, right under my level
       try{ Wallet.start(currentUser.id); }catch(err){}
       loadHomeFriends();

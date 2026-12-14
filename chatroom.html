@@ -228,6 +228,28 @@ html, body{ overscroll-behavior-y: contain; }
     text-align:left;
   }
   .info-menu button:hover{ background: var(--bg); }
+  /* room menu: a full-width sheet with big round icons in sections (Yalla Ludo style) */
+  .info-menu{ left:0; right:0; top:56px; min-width:0; flex-direction:row; flex-wrap:wrap; align-content:flex-start; gap:0; padding:10px 8px 18px; border-radius:0 0 22px 22px; background:rgba(20,26,42,.97); max-height:calc(100% - 70px); overflow-y:auto; box-shadow:0 14px 34px rgba(0,0,0,.5); }
+  .info-menu .im-h{ width:100%; flex:none; margin:10px 0 2px; }
+  .info-menu .im-h span{ display:inline-block; padding:6px 22px 6px 14px; border-radius:0 18px 18px 0; background:linear-gradient(90deg,#1d3b66,#2a528f); color:#fff; font:800 .95rem 'Inter',sans-serif; }
+  .info-menu button{ width:25%; flex-direction:column; justify-content:flex-start; gap:7px; padding:12px 2px 10px; font-size:.72rem; font-weight:700; text-align:center; color:#e9f1ff; border-radius:12px; }
+  .info-menu button i{ width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:1.7rem; background:rgba(255,255,255,.1); }
+  .info-menu button:hover{ background:rgba(255,255,255,.06); }
+  /* Join chip (Yalla style) */
+  #join-chip{ position:absolute; left:12px; bottom:78px; z-index:12; display:flex; align-items:center; gap:10px; padding:8px 10px; max-width:78%; border-radius:14px; background:rgba(10,32,34,.9); border:1px solid rgba(80,220,200,.55); color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.4); cursor:pointer; }
+  #join-chip .jc-ic{ width:38px; height:38px; border-radius:50%; background:linear-gradient(180deg,#4fdcb0,#1fb58a); display:flex; align-items:center; justify-content:center; flex:none; }
+  #join-chip b{ font:800 1rem 'Inter',sans-serif; white-space:nowrap; }
+  #join-chip img{ width:42px; height:42px; border-radius:10px; object-fit:cover; flex:none; }
+  #join-chip .jc-x{ border:0; background:rgba(255,255,255,.14); color:#fff; width:24px; height:24px; border-radius:50%; font-size:.7rem; cursor:pointer; flex:none; padding:0; }
+  /* Room info tabs + members */
+  .rp-tabs{ display:flex; margin:0 16px; border-bottom:1px solid var(--line,#e3d3a0); }
+  .rp-tabs button{ flex:1; padding:12px 0; border:0; background:none; font-weight:800; font-size:.95rem; color:var(--ink-soft); border-bottom:3px solid transparent; cursor:pointer; }
+  .rp-tabs button.on{ color:var(--ink); border-bottom-color:#e8b93a; }
+  .rp-pane{ width:100%; display:flex; flex-direction:column; align-items:center; }
+  .jm-top{ font-size:1.05rem; font-weight:800; color:var(--ink); padding:4px 0 8px; }
+  .jm-search{ width:100%; box-sizing:border-box; padding:11px 14px; border-radius:12px; border:1px solid var(--line,#e3d3a0); background:rgba(255,255,255,.08); color:var(--ink); font-size:.9rem; margin:0 0 6px; outline:none; }
+  .jm-sub{ font-size:.76rem; color:var(--ink-soft); margin-top:2px; }
+  .jm-ann{ padding:6px 0 12px; font-size:.9rem; color:var(--ink); white-space:pre-wrap; word-break:break-word; }
 
   .members-modal{
     display:none;
@@ -335,6 +357,15 @@ html, body{ overscroll-behavior-y: contain; }
   .rp-name-row .profile-modal-name{ margin-bottom:0; flex:0 1 auto; min-width:0; max-width:none; overflow:visible; word-break:break-word; text-align:center; }
   .rp-edit{ width:30px; height:30px; flex:none; border-radius:50%; border:0; background:var(--teal-soft); color:var(--teal-deep); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
   .rp-section{ width:100%; max-width:340px; box-sizing:border-box; margin-top:6px; padding:14px 18px; border-radius:14px; background:var(--card,#fff); border:1px solid var(--line,#e3ece8); }
+  .rp-mem{ width:100%; box-sizing:border-box; padding:0 16px; margin-top:16px; }
+  .jm-row{ display:flex; align-items:center; gap:12px; padding:8px 0; cursor:pointer; }
+  .jm-av{ width:44px; height:44px; border-radius:50%; overflow:hidden; flex:none; background:#3a2b14; color:#f6e7bb; display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .jm-nm{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:.92rem; color:var(--ink); }
+  .jm-row .jm-mid{ flex:1; min-width:0; }
+  .jm-tag{ flex:none; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:999px; background:rgba(201,151,28,.2); color:#b8860b; }
+  .jm-btn{ width:100%; margin:4px 0 8px; padding:12px; border:0; border-radius:12px; font-weight:800; font-size:.92rem; cursor:pointer; background:linear-gradient(90deg,#c9971c,#e8b93a); color:#3a2705; }
+  .jm-btn.on{ background:rgba(201,151,28,.18); color:#b8860b; }
+  .jm-empty{ padding:10px 0; font-size:.85rem; color:var(--ink-soft); }
   .rp-section b{ display:block; color:var(--ink); font-size:0.95rem; }
   .rp-section span{ display:block; margin-top:4px; color:var(--ink-soft); font-size:0.82rem; }
   .profile-modal-id{ font-size:0.85rem; color: var(--ink-soft); }
@@ -1108,7 +1139,9 @@ html, body{ overscroll-behavior-y: contain; }
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
     </div>
+    <div class="rp-tabs"><button type="button" id="rptab-profile" class="on" onclick="rpTab('profile')">Profile</button><button type="button" id="rptab-members" onclick="rpTab('members')">Members</button></div>
     <div class="profile-modal-body">
+      <div class="rp-pane" id="rp-pane-profile">
       <div class="rp-avatar-wrap">
         <div class="profile-modal-avatar" id="rp-avatar" onclick="tryChangeRoomPicture()">👥</div>
         <button type="button" class="rp-cam" id="rp-cam" style="display:none" onclick="tryChangeRoomPicture()" title="Change room picture">
@@ -1128,7 +1161,9 @@ html, body{ overscroll-behavior-y: contain; }
         </span>
       </span>
       <div id="rp-level" style="width:100%;max-width:340px;margin:18px auto 0;"></div>
-      <div class="rp-section"><b>Joined members</b><span>Members who joined this room will be shown here soon.</span></div>
+      <div class="rp-mem" id="rp-extra"></div>
+      </div>
+      <div class="rp-pane" id="rp-pane-members" style="display:none;"><div class="rp-mem" id="rp-members"></div></div>
     </div>
   </div>
 
@@ -1182,12 +1217,16 @@ html, body{ overscroll-behavior-y: contain; }
   </div>
 
   <div class="info-menu" id="info-menu">
-    <button onclick="toggleInfoMenu(false); openRoomProfile();">ℹ️ &nbsp;Room info</button>
-    <button id="info-share-btn" onclick="openShareModal()">📤 &nbsp;Share room</button>
-    <button id="info-rename-btn" style="display:none;" onclick="openRenameDialog()">✏️ &nbsp;Edit room name</button>
-    <button id="info-follow-btn" style="display:none;" onclick="toggleFollowRoom()">⭐ &nbsp;Follow room</button>
-    <button id="info-manage-btn" style="display:none;" onclick="openManageModal()">🛡️ &nbsp;Manage room</button>
-    <button id="info-theme-btn" onclick="tryChangeRoomTheme()">🖼️ &nbsp;Room theme</button>
+    <button onclick="toggleInfoMenu(false); openRoomProfile();"><i>ℹ️</i><span>Room info</span></button>
+    <button id="info-share-btn" onclick="openShareModal()"><i>📤</i><span>Share room</span></button>
+    <button id="info-join-btn" style="display:none;" onclick="toggleJoinRoom()"><i>➕</i><span>Join room</span></button>
+    <button id="info-follow-btn" style="display:none;" onclick="toggleFollowRoom()"><i>⭐</i><span>Follow room</span></button>
+    <div class="im-h"><span>Room Settings</span></div>
+    <button id="info-rename-btn" style="display:none;" onclick="openRenameDialog()"><i>✏️</i><span>Edit name</span></button>
+    <button id="info-theme-btn" onclick="tryChangeRoomTheme()"><i>🖼️</i><span>Room theme</span></button>
+    <button id="info-manage-btn" style="display:none;" onclick="openManageModal()"><i>🛡️</i><span>Manage room</span></button>
+    <div class="im-h"><span>Others</span></div>
+    <button onclick="toggleInfoMenu(false); openMsgSheet();"><i>💬</i><span>Message</span></button>
   </div>
 
   <div class="seats-wrap">
@@ -2084,6 +2123,7 @@ html, body{ overscroll-behavior-y: contain; }
     document.getElementById('theme-pic-input').click();
   }
 
+  function tile(icon, label){ return '<i>' + icon + '</i><span>' + label + '</span>'; }
   function refreshInfoMenu(){
     const themeBtn = document.getElementById('info-theme-btn');
     const renameBtn = document.getElementById('info-rename-btn');
@@ -2091,14 +2131,17 @@ html, body{ overscroll-behavior-y: contain; }
     const followBtn = document.getElementById('info-follow-btn');
     if(followBtn){
       followBtn.style.display = (currentUser && roomOwnerId && currentUser.id !== roomOwnerId) ? 'flex' : 'none';   // you cannot follow your own room
-      followBtn.innerHTML = isFollowingRoom ? '✅ &nbsp;Following — tap to unfollow' : '⭐ &nbsp;Follow room';
+      followBtn.innerHTML = isFollowingRoom ? tile('✅', 'Following') : tile('⭐', 'Follow room');
+    }
+    const joinBtn = document.getElementById('info-join-btn');
+    if(joinBtn){
+      joinBtn.style.display = (joinTableOk && currentUser && roomOwnerId && currentUser.id !== roomOwnerId) ? 'flex' : 'none';   // the owner does not join his own room
+      joinBtn.innerHTML = isJoinedRoom ? tile('✅', 'Joined') : tile('➕', 'Join room');
     }
     renderAnnounceBox();   // the pencil depends on who the owner is
     if(renameBtn) renameBtn.style.display = canCustomizeRoom ? 'flex' : 'none';
     if(manageBtn) manageBtn.style.display = isStaff() ? 'flex' : 'none';
-    if(themeBtn) themeBtn.innerHTML = isOfficialRoom
-      ? '🖼️ &nbsp;Set room theme (from gallery)'
-      : '🔒 &nbsp;Change room theme (purchase)';
+    if(themeBtn) themeBtn.innerHTML = isOfficialRoom ? tile('🖼️', 'Room theme') : tile('🔒', 'Room theme');
   }
 
   function applyThemeBackground(url){
@@ -2510,6 +2553,86 @@ html, body{ overscroll-behavior-y: contain; }
       showToast('Following this room');
     }
     refreshInfoMenu();
+  }
+
+  // ---------- Join room (members of the room; different from Follow) ----------
+  let isJoinedRoom = false, joinTableOk = false;
+  async function loadJoinState(){
+    try{
+      const { data, error } = await supabaseClient.from('room_joins').select('room_id').eq('user_id', currentUser.id).eq('room_id', ROOM_ID).maybeSingle();
+      if(error) throw error;
+      joinTableOk = true; isJoinedRoom = !!data;
+    }catch(err){ joinTableOk = false; isJoinedRoom = false; }   // sql-48 not run yet -> the room works without the Join feature
+    refreshInfoMenu();
+    maybeAskJoin();
+  }
+  async function toggleJoinRoom(){
+    toggleInfoMenu(false);
+    if(!joinTableOk || !currentUser || currentUser.id === roomOwnerId){ showToast('You cannot join your own room.'); return; }
+    if(isJoinedRoom){
+      const { error } = await supabaseClient.from('room_joins').delete().eq('user_id', currentUser.id).eq('room_id', ROOM_ID);
+      if(error){ console.error(error); showToast('Could not leave the room.'); return; }
+      isJoinedRoom = false; showToast('You left this room');
+    } else {
+      const { error } = await supabaseClient.from('room_joins').insert({ user_id: currentUser.id, room_id: ROOM_ID });
+      if(error && error.code !== '23505'){ console.error(error); showToast('Could not join this room.'); return; }
+      isJoinedRoom = true; showToast('You joined this room'); { const jc = document.getElementById('join-chip'); if(jc) jc.remove(); }
+    }
+    refreshInfoMenu();
+    loadRoomMembersList();
+  }
+  // not joined yet: a small "Join room" chip above the message bar (tap = join, ✕ = hide it for this visit)
+  function maybeAskJoin(){
+    if(!joinTableOk || isJoinedRoom || !currentUser || !roomOwnerId || currentUser.id === roomOwnerId) return;
+    setTimeout(showJoinAsk, 1200);
+  }
+  function showJoinAsk(){
+    if(isJoinedRoom || document.getElementById('join-chip')) return;
+    const host = (document.getElementById('msg-fab') || {}).parentNode || document.body;
+    const chip = document.createElement('div'); chip.id = 'join-chip';
+    const pic = lastRoom && lastRoom.picture_url ? '<img src="' + escapeHtml(lastRoom.picture_url) + '" alt="">' : '';
+    chip.innerHTML = '<div class="jc-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg></div><b>Join room</b>' + pic + '<button type="button" class="jc-x" aria-label="Close">✕</button>';
+    chip.onclick = e => { chip.remove(); if(!e.target.closest('.jc-x')) toggleJoinRoom(); };
+    host.appendChild(chip);
+  }
+  let memAll = [], memCount = 0;
+  function rpTab(w){
+    ['profile', 'members'].forEach(k => {
+      document.getElementById('rp-pane-' + k).style.display = (k === w) ? 'flex' : 'none';
+      document.getElementById('rptab-' + k).classList.toggle('on', k === w);
+    });
+    if(w === 'members') loadRoomMembersList();
+  }
+  function paintRoomExtra(){
+    const ex = document.getElementById('rp-extra'); if(!ex) return;
+    const text = lastRoom && lastRoom.announcement ? TextPolicy.clean(lastRoom.announcement, 'announcement') : '';
+    ex.innerHTML = '<div class="pp-tag"><span>Announcement</span></div><div class="jm-ann">' + (text ? escapeHtml(text) : 'No announcement yet.') + '</div>' +
+      (joinTableOk ? '<div class="pp-tag"><span>Members</span></div><div class="jm-ann"><b>' + memCount + '</b> joined</div>' : '');
+  }
+  function paintMemList(q){
+    const el = document.getElementById('rp-mlist'); if(!el) return;
+    q = (q || '').trim().toLowerCase();
+    const list = memAll.filter(m => !q || String(m.p.id_number || '').toLowerCase().includes(q) || String(m.p.name || '').toLowerCase().includes(q));
+    el.innerHTML = list.map(m => '<div class="jm-row" data-id="' + escapeHtml(m.p.id) + '" data-nm="' + escapeHtml(m.p.name || '') + '"><div class="jm-av" data-fr="' + escapeHtml(m.p.id) + '">' + avatarHtml(m.p.avatar_url, TextPolicy.initial(m.p.name)) + '</div><div class="jm-mid"><div class="jm-nm">' + escapeHtml(m.p.name || 'Member') + '</div><div class="jm-sub">' + (m.at ? 'Joined for ' + Math.max(0, Math.floor((Date.now() - new Date(m.at).getTime()) / 86400000)) + ' day(s)' : 'Room owner') + '</div></div>' + (m.tag ? '<span class="jm-tag">' + m.tag + '</span>' : '') + '</div>').join('') || '<div class="jm-empty">' + (q ? 'No member found.' : 'Nobody has joined yet.') + '</div>';
+  }
+  async function loadRoomMembersList(){
+    const box = document.getElementById('rp-members'); if(!box) return;
+    if(!joinTableOk){ box.innerHTML = ''; return; }
+    const [ms, ow] = await Promise.all([
+      supabaseClient.from('room_joins').select('user_id, joined_at, p:user_id(id, name, avatar_url, id_number)').eq('room_id', ROOM_ID).order('joined_at', { ascending: true }).limit(200),
+      roomOwnerId ? supabaseClient.from('profiles').select('id, name, avatar_url, id_number').eq('id', roomOwnerId).maybeSingle() : Promise.resolve({ data: null })
+    ]);
+    const rows = ((ms && ms.data) || []).filter(r => r.p);
+    memCount = rows.length;
+    memAll = rows.map(r => ({ p: r.p, at: r.joined_at, tag: '' }));
+    const owner = ow && ow.data; if(owner) memAll.unshift({ p: owner, at: null, tag: 'Owner' });
+    const canJoin = currentUser && roomOwnerId && currentUser.id !== roomOwnerId;
+    box.innerHTML = '<div class="jm-top">Members: ' + memCount + '</div>' +
+      (canJoin ? '<button type="button" class="jm-btn' + (isJoinedRoom ? ' on' : '') + '" onclick="toggleJoinRoom()">' + (isJoinedRoom ? '✓ Joined — tap to leave' : '＋ Join room') + '</button>' : '') +
+      '<input class="jm-search" id="rp-search" placeholder="Search by ID or name" oninput="paintMemList(this.value)"><div id="rp-mlist"></div>';
+    box.onclick = e => { const r = e.target.closest('.jm-row'); if(r) openProfileFor(r.dataset.id, r.dataset.nm); };
+    paintMemList('');
+    paintRoomExtra();
   }
 
   // ---------- Share this room with friends: the room arrives in their inbox as a room card ----------
@@ -3792,6 +3915,7 @@ html, body{ overscroll-behavior-y: contain; }
     refreshRoomProfile();
     if(!roomLevelReady){ roomLevelReady = true; RoomLevel.attach(document.getElementById('rp-level'), ROOM_ID); }
     document.getElementById('room-profile-modal').classList.add('show');
+    rpTab('profile'); paintRoomExtra(); loadRoomMembersList();
   }
   function closeRoomProfile(){
     document.getElementById('room-profile-modal').classList.remove('show');
@@ -3817,6 +3941,7 @@ html, body{ overscroll-behavior-y: contain; }
       subscribeSeats();
       await loadRoomInfo();
       loadFollowState();
+      loadJoinState();
       loadDefaultRoomTheme();
       rkReveal();   // seats, online count, room name/id/picture and theme are all real now — safe to show the room
       subscribeRoomInfo();
