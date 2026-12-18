@@ -75,7 +75,8 @@
   .screen.active{ display:flex; }
 
   /* ---------- You tab ---------- */
-  #screen-you{ align-items:center; padding-top: 50px; position:relative; }
+  #screen-you{ align-items:center; padding-top: 50px; position:relative; isolation:isolate; }
+  .you-cover{ display:none; position:absolute; left:0; right:0; top:0; height:320px; z-index:-1; background-size:cover; background-position:center; pointer-events:none; }
   .you-cover-btn{ position:absolute; top:12px; right:12px; z-index:3; width:46px; height:46px; border:0; padding:0; background:none; cursor:pointer; filter:drop-shadow(0 2px 3px rgba(0,0,0,.4)); -webkit-tap-highlight-color:transparent; }
   .you-cover-btn:active{ transform:scale(.93); }
   #screen-you > *{ flex-shrink:0; }   /* a tall page scrolls; it must never squeeze the profile picture flat */
@@ -535,6 +536,9 @@
     z-index:10;
   }
   .toast.show{ opacity:0.95; }
+  /* small confirmation messages: dark gold card, light text (they were cream on cream) */
+  .toast{ background:#241a0e !important; color:#ffe9b0 !important; border:1px solid rgba(240,194,74,.65); box-shadow:0 6px 20px rgba(0,0,0,.55); font-weight:600; text-align:center; max-width:86vw; z-index:9999 !important; }
+  .toast.show{ opacity:1; }
   .profile-modal{
     display:none;
     position:absolute;
@@ -781,10 +785,11 @@
 
   <!-- YOU -->
   <div class="screen" id="screen-you">
+    <div class="you-cover"></div>
     <button type="button" class="you-cover-btn" onclick="changeMyCover()" aria-label="Cover photo" title="Change cover photo"><svg width="42" height="42" viewBox="0 0 64 64"><defs><linearGradient id="gcm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#e8b53a"/><stop offset="1" stop-color="#b07a12"/></linearGradient></defs><g stroke="#6b4410" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 20h12l4-7h16l4 7h12a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4z" fill="url(#gcm)"/><circle cx="32" cy="38" r="11" fill="#fff1c0"/><circle cx="32" cy="38" r="6" fill="#6b4410" stroke="none"/></g></svg></button>
     <div class="you-avatar" onclick="openMyPicker()" style="cursor:pointer;">Me</div>
     <input type="file" id="my-avatar-input" accept="image/*" style="display:none" onchange="changeMyAvatar(this.files[0])">
-    <input type="file" id="my-gif-input" accept="image/gif,.gif" style="display:none" onchange="changeMyAvatar(this.files[0]); this.value='';">
+    <input type="file" id="my-gif-input" accept="image/gif,.gif,video/mp4,video/*,.mp4" style="display:none" onchange="changeMyAvatar(this.files[0]); this.value='';">
     <div class="you-name copyable">You</div>
     <div class="you-id-row">
       <button type="button" class="you-shop-btn" onclick="openShopPage()" aria-label="Shop" title="Shop">
@@ -1124,6 +1129,8 @@
 <script src="levels.js"></script>
 <script src="gifts.js"></script>
 <script src="profile-page.js"></script>
+<script src="avatar-video.js"></script>
+<script src="swipe-tabs.js"></script>
 <script src="frames.js"></script>
 <script src="session-guard.js"></script>
 <script src="settings.js"></script>
@@ -1211,8 +1218,89 @@
     });
   }
 
+  // ---- video profile picture: shrink it on the phone first (320x320 square, no sound, ~300 kbit/s = a few hundred KB), then upload
+  async function compressAvatarVideo(file, onTick){
+    const mime = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if(!mime || !HTMLCanvasElement.prototype.captureStream) return null;
+    const objUrl = URL.createObjectURL(file);
+    try{
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = objUrl;
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 15000); });
+      const S = 320, cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+      const ctx = cv.getContext('2d'), vw = v.videoWidth, vh = v.videoHeight, m = Math.min(vw, vh);
+      const rec = new MediaRecorder(cv.captureStream(20), { mimeType: mime, videoBitsPerSecond: 300000 });
+      const chunks = []; rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+      const stopped = new Promise(res => { rec.onstop = res; });
+      rec.start(250);
+      const dur = v.duration || 10;
+      await v.play();
+      await new Promise(res => {
+        const hard = setTimeout(res, dur * 1000 + 4000);
+        const tick = () => {
+          ctx.drawImage(v, (vw - m) / 2, (vh - m) / 2, m, m, 0, 0, S, S);
+          if(onTick) onTick(Math.min(1, v.currentTime / dur));
+          if(v.ended || v.currentTime >= dur - 0.05){ clearTimeout(hard); res(); return; }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+      v.pause(); rec.stop(); await stopped;
+      const type = mime.split(';')[0], blob = new Blob(chunks, { type });
+      return blob.size ? { blob, kind: type === 'video/mp4' ? 'm' : 'w', ext: type === 'video/mp4' ? 'mp4' : 'webm', type } : null;
+    }catch(err){ return null; }
+    finally{ URL.revokeObjectURL(objUrl); }
+  }
+  async function changeMyAvatarVideo(file){
+    if(file.size > 25 * 1024 * 1024){ showToast('This video is too big. Please use a video under 25 MB.'); return; }
+    let owns = true;
+    try{ const r = await supabaseClient.rpc('my_shop_items'); if(r && !r.error) owns = Array.isArray(r.data) && r.data.indexOf('gif_avatar') >= 0; }catch(err){ owns = true; }
+    if(!owns){ showToast('The moving profile picture is a Shop item. Buy it in the Shop first.'); if(typeof openShopPage === 'function') openShopPage('gif_avatar'); return; }
+    // the first frame = the still picture shown wherever the video is not playing
+    const objUrl = URL.createObjectURL(file);
+    let posterBlob = null, dur = 0;
+    try{
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = objUrl;
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('bad')); setTimeout(() => rej(new Error('slow')), 15000); });
+      dur = v.duration || 0;
+      if(dur > 10.5){ showToast('Please use a video under 10 seconds.'); return; }
+      try{ v.currentTime = Math.min(0.1, dur / 2); await new Promise(r => { v.onseeked = r; setTimeout(r, 1500); }); }catch(e){}
+      const S = 512, cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+      const vw = v.videoWidth, vh = v.videoHeight, m = Math.min(vw, vh);
+      cv.getContext('2d').drawImage(v, (vw - m) / 2, (vh - m) / 2, m, m, 0, 0, S, S);
+      posterBlob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+    }catch(err){ showToast('Could not open that video. Try another one.'); return; }
+    finally{ URL.revokeObjectURL(objUrl); }
+    if(!posterBlob){ showToast('Could not open that video. Try another one.'); return; }
+    // shrink the video (the phone plays it once while recording it, so it takes about as long as the video)
+    showToast('Compressing video...');
+    let packed = await compressAvatarVideo(file);
+    if(!packed){
+      if(file.size > 3 * 1024 * 1024){ showToast('This phone could not shrink the video. Please use a video under 3 MB.'); return; }
+      const isWebm = (file.type || '').indexOf('webm') >= 0;
+      packed = { blob: file, kind: isWebm ? 'w' : 'm', ext: isWebm ? 'webm' : 'mp4', type: isWebm ? 'video/webm' : 'video/mp4' };
+    }
+    showToast('Uploading video...');
+    const base = 'avatars/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-v' + packed.kind;
+    let posterUrl;
+    try{
+      const bk = supabaseClient.storage.from('Media');
+      const up1 = await bk.upload(base + '.jpg', posterBlob, { contentType: 'image/jpeg', upsert: true });
+      if(up1.error) throw up1.error;
+      const up2 = await bk.upload(base + '.' + packed.ext, packed.blob, { contentType: packed.type, upsert: true });
+      if(up2.error) throw up2.error;
+      posterUrl = bk.getPublicUrl(base + '.jpg').data.publicUrl;
+    }catch(err){ showToast('Upload failed: ' + (err.message || 'try again')); return; }
+    const { data: rows, error: dbErr } = await supabaseClient.from('profiles').update({ avatar_url: posterUrl }).eq('id', currentUser.id).select('id');
+    if(dbErr || !rows || !rows.length){ showToast('Could not save the video. Did you run sql-49?'); return; }
+    currentProfile.avatar_url = posterUrl;
+    const initial = TextPolicy.initial(currentProfile.name);
+    document.querySelectorAll('.you-avatar, .nav-avatar').forEach(el => applyAvatarDisplay(el, posterUrl, initial));
+    cacheMyProfile();
+    showToast('Moving profile picture updated (' + Math.round(packed.blob.size / 1024) + ' KB)');
+  }
   async function changeMyAvatar(file){
     if(!file || !currentUser) return;
+    if(file.type && file.type.indexOf('video/') === 0) return changeMyAvatarVideo(file);
     const blob = await openImageEditor(file, IMAGE_PRESETS.avatar);
     if(!blob) return;
     showToast('Uploading photo...');
@@ -1290,7 +1378,7 @@
     document.querySelectorAll('#ep-gender button').forEach(b => b.classList.toggle('active', b.getAttribute('data-v') === epGender));
   }
 
-  function changeMyCover(){ if(window.ProfilePage && currentUser) ProfilePage.changeCover(currentUser.id); }
+  function changeMyCover(){ if(window.ProfilePage && currentUser) ProfilePage.changeCover(currentUser.id, url => ProfilePage.paintYouCover(url)); }
   function openEditProfile(){
     if(!currentProfile) return;
     const p = currentProfile;
@@ -1543,6 +1631,32 @@
     document.querySelectorAll('.social-tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('stab-' + name).classList.add('active');
   }
+
+  // ---------- swipe left / right to change the tab (see swipe-tabs.js) ----------
+  (function(){
+    const MAIN = ['you', 'game', 'chat', 'social'], SOC = ['message', 'friends', 'requests'];
+    const $ = id => document.getElementById(id);
+    const overlayOpen = () => !!document.querySelector('.profile-modal.show, [class*="backdrop"].show, .pp-pick, .pp-menu.show');
+    const activeMain = () => { const s = document.querySelector('.screen.active'); return s ? s.id.replace('screen-', '') : null; };
+    // bottom tabs: You | Game | Chat | Social
+    SwipeTabs.group({ root: document.body, level: 0, count: MAIN.length,
+      accept: t => !!t.closest('.screen') && !overlayOpen(),
+      idx: () => MAIN.indexOf(activeMain()), set: i => showScreen(MAIN[i]), pane: () => $('screen-' + activeMain()) });
+    // Chat tab: Recently | Friends | Official | Follow
+    SwipeTabs.group({ root: $('screen-chat'), level: 1, count: ROOM_TABS.length,
+      idx: () => ROOM_TABS.indexOf(roomTab), set: i => showRoomTab(ROOM_TABS[i]), pane: () => $('rc-grid') || $('screen-chat') });
+    // Social tab: Message | Friends | Requests
+    SwipeTabs.group({ root: $('screen-social'), level: 1, count: SOC.length,
+      idx: () => { const p = document.querySelector('.social-panel.active'); return p ? SOC.indexOf(p.id.replace('spanel-', '')) : -1; },
+      set: i => showSocialTab(SOC[i]), pane: () => document.querySelector('.social-panel.active') });
+    // search results: Users | Rooms
+    const sr = $('search-result-users') && $('search-result-users').parentElement;
+    if(sr) SwipeTabs.group({ root: sr, level: 2, count: 2,
+      idx: () => $('search-result-users').style.display === 'none' ? 1 : 0, set: i => showSearchResultTab(i ? 'rooms' : 'users') });
+    // owner panel reports: Open | Resolved | Appeals | Suspended
+    const RT = ['open', 'resolved', 'appeals', 'suspended'], rt = $('rp-tab-open') && $('rp-tab-open').closest('.screen, .profile-modal');
+    if(rt) SwipeTabs.group({ root: rt, level: 1, count: RT.length, idx: () => RT.indexOf(reportTab), set: i => showReportTab(RT[i]) });
+  })();
 
   // ---------- Message + Recent lists — real Supabase (accepted friends + direct_messages) ----------
   let homeFriends = [];
@@ -2542,6 +2656,7 @@
       document.querySelectorAll('.you-avatar, .nav-avatar').forEach(el => el.setAttribute('data-fr', currentUser.id));   // my frame
       try{ ProfileExtras.setMe(currentUser.id); Settings.sync(); }catch(err){}      // my own details are never hidden from me; my notification choices apply on this phone
       try{ Levels.startMine(currentUser.id, Levels.mount(document.getElementById('my-level'), { about: true })); }catch(err){}
+      try{ ProfilePage.myCover(currentUser.id); }catch(err){}                                           // my cover photo on top of the You tab
       try{ ProfilePage.roomsInto(document.getElementById('my-rooms'), currentUser.id, true); }catch(err){}   // Voice Room (My Room / Supported Room), above my gifts
       try{ Gifts.renderProfile(document.getElementById('my-gifts'), currentUser.id); }catch(err){}   // my gifts, right under my level
       try{ Wallet.start(currentUser.id); }catch(err){}

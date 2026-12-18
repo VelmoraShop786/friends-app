@@ -319,6 +319,7 @@
     picker = { back: back, pane: back.querySelector('.frp-pane'), tab: opts.startTab || 'photo', data: null, sel: null };
     back.addEventListener('click', function(e){ if(e.target === back) closePicker(); });      // tap outside closes it
     back.querySelector('.frp-x').addEventListener('click', closePicker);
+    if(window.SwipeTabs) window.SwipeTabs.group({ root: back, level: 2, count: 2, idx: function(){ return picker && picker.tab === 'frame' ? 1 : 0; }, set: function(i){ if(picker){ picker.tab = i ? 'frame' : 'photo'; render(); } } });
     back.querySelectorAll('.frp-tab').forEach(function(b){ b.addEventListener('click', function(){ picker.tab = b.getAttribute('data-t'); render(); }); });
     document.addEventListener('keydown', onKey);
 
@@ -332,7 +333,7 @@
         var ek = currentKey();
         pane.innerHTML = '<div class="frp-photo"><div class="frp-big' + '" data-fr-key="' + esc(ek || '') + '" data-fr-live' + avatarAttrs(src) + '>' + esc(src.txt) + '</div>' +
           '<button type="button" class="frp-act" id="frp-up">Upload new photo</button>' +
-          (typeof opts.onUploadGif === 'function' ? '<button type="button" class="frp-act" id="frp-gif" style="margin-top:8px;">Upload moving picture (GIF)</button>' : '') + '</div>' +
+          (typeof opts.onUploadGif === 'function' ? '<button type="button" class="frp-act" id="frp-gif" style="margin-top:8px;">Upload moving picture (GIF / video)</button>' : '') + '</div>' +
           '<div class="frp-note">Choose a picture from your phone. You can crop it before saving.</div>';
         pane.querySelector('#frp-up').addEventListener('click', function(){
           closePicker();

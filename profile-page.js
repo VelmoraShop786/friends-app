@@ -40,6 +40,7 @@
   document.head.appendChild(css);
 
   var token = 0, built = null;
+
   function goRoom(id){ if(typeof root.goRoom === 'function') root.goRoom(id); else location.href = 'chatroom.html?room=' + encodeURIComponent(id); }
 
   function build(){
@@ -129,10 +130,17 @@
     var p = (pr && pr.data) || {};
     setCover(b, p.cover_url);
     b.cam.onclick = function(){ changeCover(uid, function(url){ setCover(b, url); }); };
-    var cnt = await Promise.all([
-      c.from('gift_log').select('id', { count: 'exact', head: true }).eq('sender_id', uid),
-      c.from('gift_log').select('id', { count: 'exact', head: true }).eq('receiver_id', uid)
-    ]).catch(function(){ return null; });
+    var cnt = null;
+    try{
+      var tr = await c.rpc('gift_totals', { p_user: uid });
+      if(tr && !tr.error && tr.data) cnt = [{ count: Number(tr.data.sent) || 0 }, { count: Number(tr.data.received) || 0 }];
+    }catch(e){}
+    if(!cnt){   // sql-51 not run yet: count the rows
+      cnt = await Promise.all([
+        c.from('gift_log').select('id', { count: 'exact', head: true }).eq('sender_id', uid),
+        c.from('gift_log').select('id', { count: 'exact', head: true }).eq('receiver_id', uid)
+      ]).catch(function(){ return null; });
+    }
     if(mine !== token) return;
     if(cnt){ b.stats.innerHTML = '<div><b>' + ((cnt[0] && cnt[0].count) || 0) + '</b><span>Gifts sent</span></div><div><b>' + ((cnt[1] && cnt[1].count) || 0) + '</b><span>Gifts received</span></div>'; b.stats.style.display = 'flex'; }
     var mr = await c.from('rooms').select('id,name,picture_url').eq('owner_id', uid).or('is_official.is.null,is_official.eq.false').limit(1);
@@ -155,6 +163,19 @@
     paintRooms({ rooms: box, me: isMe ? uid : null, after: function(){ roomsInto(box, uid, isMe); } }, myRoom, supRoom, !!isMe, ns[0], ns[1]);
   }
   function reset(){ var b = build(); if(!b) return; token++; b.menu.classList.remove('show'); setCover(b, null); b.stats.style.display = 'none'; b.rooms.style.display = 'none'; b.cam.style.display = 'none'; }
+  // my cover photo as the top banner of the You tab
+  function paintYouCover(url){
+    var el = document.querySelector('.you-cover'); if(!el) return;
+    if(url){ el.style.backgroundImage = 'linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.05) 45%, rgba(26,18,9,.97)), url("' + String(url).replace(/"/g, '%22') + '")'; el.style.display = 'block'; }
+    else { el.style.backgroundImage = ''; el.style.display = 'none'; }
+  }
+  async function myCover(uid){
+    var c = sb(); if(!c || !uid) return;
+    try{
+      var r = await c.from('profiles').select('cover_url').eq('id', uid).maybeSingle();
+      paintYouCover((r && r.data && r.data.cover_url) || null);
+    }catch(e){}
+  }
   // pick, crop and save a new cover photo for the logged-in user
   function changeCover(uid, done){
     var c = sb(); if(!c || !uid) return;
@@ -172,5 +193,5 @@
     };
     inp.click();
   }
-  root.ProfilePage = { fill: fill, reset: reset, changeCover: changeCover, roomsInto: roomsInto };
+  root.ProfilePage = { fill: fill, reset: reset, changeCover: changeCover, roomsInto: roomsInto, myCover: myCover, paintYouCover: paintYouCover };
 })(window);

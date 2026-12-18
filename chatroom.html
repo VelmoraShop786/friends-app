@@ -829,6 +829,11 @@ html, body{ overscroll-behavior-y: contain; }
   .gift-who .gw-nm{ font-size:.68rem; font-weight:600; max-width:58px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .gift-who.on{ opacity:1; }
   .gift-who.on .gw-av{ border-color:#f0c24a; box-shadow:0 0 10px rgba(240,194,74,.7); }
+  .gift-who.all .gw-av{ background:linear-gradient(135deg,#7a2bb8,#c0398a); color:#fff; font-size:1.3rem; }
+  .gift-qty{ flex:none; display:flex; gap:8px; align-items:center; overflow-x:auto; padding:8px 14px 4px; }
+  .gq{ flex:none; min-width:46px; height:34px; border-radius:17px; border:1.5px solid rgba(240,194,74,.4); background:rgba(255,255,255,.06); color:#f8ecd0; font:800 .9rem Inter,system-ui,sans-serif; padding:0 12px; cursor:pointer; }
+  .gq.on{ background:linear-gradient(180deg,#ffd978,#d9a021); color:#2a1602; border-color:#ffd978; }
+  .gq-input{ width:110px; height:34px; box-sizing:border-box; border-radius:17px; border:1.5px solid #ffd978; background:rgba(0,0,0,.35); color:#fff; text-align:center; font:800 .95rem Inter,system-ui,sans-serif; outline:none; }
   .gift-empty{ padding:10px 6px; color:#c4ab78; font-size:.88rem; }
   .gift-grid{ overflow-y:auto; -webkit-overflow-scrolling:touch; display:grid; grid-template-columns:repeat(4,1fr); gap:10px 6px; padding:6px 12px 12px; flex:1 1 auto; min-height:150px; }
   .gift-item{ border:1.5px solid transparent; background:rgba(255,255,255,.04); border-radius:14px; color:#f8ecd0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px 6px; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -845,6 +850,15 @@ html, body{ overscroll-behavior-y: contain; }
   .gs-pill{ position:absolute; top:3px; left:0; white-space:nowrap; background:linear-gradient(180deg,rgba(58,43,20,.96),rgba(36,26,14,.96)); border:1px solid rgba(240,194,74,.6); color:#f8ecd0; border-radius:14px; padding:4px 12px; font-weight:700; font-size:.82rem; will-change:transform; }
   .gs-pill b{ color:#f0c24a; }
   /* "X entered the room": a line above the welcome banner; tap it to welcome him (@name goes into the message box) */
+  /* the gift line floats OVER the welcome message (no space is made for it, so nothing is pushed down) */
+  .gift-strip, .gift-strip.on{ height:0; overflow:visible; transition:none; z-index:7; }
+  .gs-pill{ top:0; display:flex; align-items:center; gap:6px; height:36px; box-sizing:border-box; padding-right:14px; }
+  .gs-pill img{ width:26px; height:26px; object-fit:contain; flex:none; }
+  /* the same gift as a card in the chat */
+  .gift-row{ padding:4px 12px; }
+  .gift-card{ display:inline-block; max-width:70%; padding:8px 14px 8px; border-radius:14px; background:rgba(0,0,0,.38); border:1px solid rgba(240,194,74,.4); color:#f8ecd0; }
+  .gc-top{ font-size:.88rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .gc-top b{ color:#f0c24a; } .gc-top span{ opacity:.7; margin:0 4px; }
+  .gc-gift{ display:flex; align-items:center; gap:8px; margin-top:4px; } .gc-gift img{ width:56px; height:56px; object-fit:contain; } .gc-gift b{ font-size:1.5rem; color:#ffd978; }
   .join-strip{ position:relative; height:0; overflow:hidden; margin:0; transition:height .25s ease; }
   .join-strip.on{ height:40px; }
   .join-pill{ position:absolute; left:14px; top:4px; max-width:calc(100% - 28px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-sizing:border-box; background:linear-gradient(90deg,rgba(122,43,184,.96),rgba(74,26,120,.6)); border-radius:16px; padding:6px 18px; color:#fff; font-weight:700; font-size:.92rem; cursor:pointer; transform:translateX(-110%); }
@@ -924,6 +938,9 @@ html, body{ overscroll-behavior-y: contain; }
     z-index:10;
   }
   .toast.show{ opacity:0.95; }
+  /* small confirmation messages: dark gold card, light text (they were cream on cream) */
+  .toast{ background:#241a0e !important; color:#ffe9b0 !important; border:1px solid rgba(240,194,74,.65); box-shadow:0 6px 20px rgba(0,0,0,.55); font-weight:600; text-align:center; max-width:86vw; z-index:9999 !important; }
+  .toast.show{ opacity:1; }
 
   /* ---------- Roles / moderation ---------- */
   .role-tag{
@@ -1326,6 +1343,7 @@ html, body{ overscroll-behavior-y: contain; }
       <div class="gift-top"><span class="gift-title">Send gift</span><span class="gift-bal" id="gift-bal"></span></div>
       <div class="gift-to" id="gift-to"></div>
       <div class="gift-grid" id="gift-grid"></div>
+      <div class="gift-qty" id="gift-qty"></div>
       <div class="gift-foot"><button type="button" class="gift-send" id="gift-send" onclick="doSendGift()" disabled>Send</button></div>
     </div>
   </div>
@@ -1344,6 +1362,9 @@ html, body{ overscroll-behavior-y: contain; }
 <script src="levels.js"></script>
 <script src="gifts.js"></script>
 <script src="profile-page.js"></script>
+<script src="avatar-video.js"></script>
+<script src="swipe-tabs.js"></script>
+<script src="room-music.js"></script>
 <script src="room-level.js"></script>
 <script src="image-editor.js"></script>
 <script src="room-keeper.js"></script>
@@ -3624,7 +3645,7 @@ html, body{ overscroll-behavior-y: contain; }
 
   function renderMessages(){
     const box = document.getElementById('messages');
-    box.innerHTML = messages.map((m, i) => {
+    const rowHtml = (m, i) => {
       if(m.from !== 'me' && Safety.isBlocked(m.senderId)) return '';   // blocked: you do not see their messages
       const senderName = m.name;
       const initial = m.from === 'me' ? 'Me' : (m.initial || TextPolicy.initial(senderName));
@@ -3644,7 +3665,8 @@ html, body{ overscroll-behavior-y: contain; }
         </div>
       </div>
     `;
-    }).join('');
+    };
+    box.innerHTML = giftCardsAt(0) + messages.map((m, i) => rowHtml(m, i) + giftCardsAt(i + 1)).join('');
     ProfileExtras.fillIn(box);   // known profiles fill instantly, the rest in one request
     box.scrollTop = box.scrollHeight;
     attachSwipeHandlers();
@@ -3748,12 +3770,12 @@ html, body{ overscroll-behavior-y: contain; }
 
   // ---------------------------------------------------------------- gifts
   // The database takes the money (sql-38). Here: the sheet to choose person + gift, and the animation every person in the room sees.
-  let giftTo = null, giftSel = null, giftBusy = false, giftQueue = [], giftPlaying = false;
+  let giftTo = null, giftSel = null, giftBusy = false, giftQueue = [], giftPlaying = false, giftQty = 1, giftCustom = false, giftTimer = 0;
   function giftOthers(){ return onlineMembers.filter(m => m.id !== currentUser.id); }
   function openGiftSheet(toId){
-    giftTo = (toId && toId !== currentUser.id) ? toId : null; giftSel = null; giftBusy = false;
+    giftTo = (toId && toId !== currentUser.id) ? toId : null; giftSel = null; giftBusy = false; giftQty = 1; giftCustom = false;
     document.getElementById('gift-back').classList.add('show');
-    renderGiftTo(); renderGiftGrid(); updateGiftBtn(); refreshGiftBal();
+    renderGiftTo(); renderGiftGrid(); renderGiftQty(); updateGiftBtn(); refreshGiftBal();
     Gifts.load().then(updateGiftBtn);
   }
   function closeGiftSheet(){ document.getElementById('gift-back').classList.remove('show'); }
@@ -3765,6 +3787,19 @@ html, body{ overscroll-behavior-y: contain; }
     }
     el.innerHTML = others.length ? others.map(m => '<button type="button" class="gift-who' + (m.id === giftTo ? ' on' : '') + '" onclick="pickGiftTo(\'' + attrJs(m.id) + '\')"><span class="gw-av">' + avatarHtml(m.avatarUrl, m.initial) + '</span><span class="gw-nm">' + escapeHtml(m.name) + '</span></button>').join('')
                                 : '<div class="gift-empty">Nobody else is in the room.</div>';
+    if(others.length) el.insertAdjacentHTML('afterbegin', '<button type="button" class="gift-who all' + (giftTo === '*' ? ' on' : '') + '" onclick="pickGiftTo(\'*\')"><span class="gw-av">\ud83d\udc65</span><span class="gw-nm">Everyone (' + others.length + ')</span></button>');
+  }
+  function renderGiftQty(){
+    const el = document.getElementById('gift-qty'); if(!el) return;
+    el.innerHTML = [1, 6, 66, 666].map(n => '<button type="button" class="gq' + (!giftCustom && giftQty === n ? ' on' : '') + '" onclick="pickGiftQty(' + n + ')">' + n + '</button>').join('') +
+      (giftCustom ? '<input class="gq-input" id="gq-input" type="number" inputmode="numeric" min="1" max="9999" placeholder="1 - 9999" value="' + (giftQty > 0 ? giftQty : '') + '" oninput="setGiftCustom(this.value)">'
+                  : '<button type="button" class="gq" onclick="pickGiftCustom()">\u270e</button>');
+  }
+  function pickGiftQty(n){ giftQty = n; giftCustom = false; renderGiftQty(); updateGiftBtn(); }
+  function pickGiftCustom(){ giftCustom = true; giftQty = 0; renderGiftQty(); const i = document.getElementById('gq-input'); if(i) i.focus(); updateGiftBtn(); }
+  function setGiftCustom(v){
+    let n = parseInt(v, 10); if(!(n >= 1)) n = 0; if(n > 9999){ n = 9999; const i = document.getElementById('gq-input'); if(i) i.value = 9999; }
+    giftQty = n; updateGiftBtn();
   }
   function pickGiftTo(id){ giftTo = id; renderGiftTo(); updateGiftBtn(); }
   function renderGiftGrid(){
@@ -3777,8 +3812,11 @@ html, body{ overscroll-behavior-y: contain; }
   function pickGift(id){ giftSel = id; renderGiftGrid(); updateGiftBtn(); }
   function updateGiftBtn(){
     const b = document.getElementById('gift-send'), g = giftSel ? Gifts.byId(giftSel) : null;
-    b.disabled = !(giftTo && g) || giftBusy;
-    b.textContent = g ? ('Send ' + g.name) : 'Choose a person and a gift';
+    const people = giftTo === '*' ? giftOthers().length : (giftTo ? 1 : 0);
+    b.disabled = !(giftTo && g && giftQty >= 1 && people >= 1) || giftBusy;
+    if(!g || !giftTo) b.textContent = 'Choose a person and a gift';
+    else if(giftQty < 1) b.textContent = 'Type how many';
+    else b.textContent = 'Send ' + g.name + (giftQty > 1 ? ' \u00d7' + giftQty : '') + (people > 1 ? ' to ' + people : '') + '  \u00b7  ' + Gifts.short(g.price * giftQty * people) + ' ' + (g.currency === 'coins' ? 'coins' : 'diamonds');
   }
   function refreshGiftBal(){
     Gifts.wallet().then(w => {
@@ -3790,7 +3828,9 @@ html, body{ overscroll-behavior-y: contain; }
   async function doSendGift(){
     if(giftBusy || !giftTo || !giftSel) return;
     giftBusy = true; updateGiftBtn();
-    const r = await Gifts.send(ROOM_ID, giftTo, giftSel);
+    const ids = giftTo === '*' ? giftOthers().map(m => m.id).slice(0, 100) : [giftTo];
+    let r = await Gifts.sendMulti(ROOM_ID, ids, giftSel, giftQty);
+    if(!r.ok && r.missing && giftQty === 1 && ids.length === 1) r = await Gifts.send(ROOM_ID, ids[0], giftSel);   // sql-51 not run: one gift to one person still works
     giftBusy = false;
     if(!r.ok){ showToast(r.error); updateGiftBtn(); refreshGiftBal(); return; }
     closeGiftSheet();   // the animation arrives live for everybody (including you)
@@ -3798,9 +3838,16 @@ html, body{ overscroll-behavior-y: contain; }
   function subscribeGifts(){
     supabaseClient.channel('room-gifts-' + ROOM_ID)
       .on('postgres_changes', { event:'INSERT', schema:'public', table:'gift_log', filter:'room_id=eq.' + ROOM_ID }, (p) => {
-        if(p && p.new){ giftQueue.push(p.new); playNextGift(); }
+        if(p && p.new) queueGift(p.new);
       })
       .subscribe();
+  }
+  // gifts sent to many people at once arrive as many rows: they are joined into ONE line / ONE animation
+  function queueGift(ev){
+    const last = giftQueue[giftQueue.length - 1];
+    if(last && last.sender_id === ev.sender_id && last.gift_id === ev.gift_id && (last.qty || 1) === (ev.qty || 1) && Date.now() - last._at < 4000){ last._to.push(ev.receiver_id); }
+    else { ev._to = [ev.receiver_id]; ev._at = Date.now(); giftQueue.push(ev); }
+    clearTimeout(giftTimer); giftTimer = setTimeout(playNextGift, 400);
   }
   async function giftNameOf(id){
     if(id === currentUser.id) return 'You';
@@ -3808,6 +3855,18 @@ html, body{ overscroll-behavior-y: contain; }
     if(knownById[id]) return knownById[id].name;
     try{ const { data } = await supabaseClient.from('profiles').select('name').eq('id', id).maybeSingle(); if(data && data.name) return data.name; }catch(e){}
     return 'Someone';
+  }
+  // gift cards in the chat: kept in memory, each one stays where it happened between the messages
+  const giftLines = [];
+  function addGiftLine(ev, g, names, toLabel, qty){
+    giftLines.push({ pos: messages.length, from: names[0], to: toLabel, img: g.image || '', qty: qty || 1 });
+    if(giftLines.length > 40) giftLines.shift();
+    renderMessages();
+  }
+  function giftCardsAt(n){
+    return giftLines.filter(x => Math.min(x.pos, messages.length) === n).map(x =>
+      '<div class="gift-row"><div class="gift-card"><div class="gc-top"><b>' + escapeHtml(x.from) + '</b><span>\u00bb</span><b>' + escapeHtml(x.to) + '</b></div><div class="gc-gift">' +
+      (x.img ? '<img src="' + escapeHtml(x.img) + '" alt="">' : '') + '<b>\u00d7' + (x.qty || 1) + '</b></div></div></div>').join('');
   }
   async function playNextGift(){
     if(giftPlaying || !giftQueue.length) return;
@@ -3820,6 +3879,7 @@ html, body{ overscroll-behavior-y: contain; }
         const g = Gifts.byId(ev.gift_id);
         if(!g) continue;
         const names = await Promise.all([giftNameOf(ev.sender_id), giftNameOf(ev.receiver_id)]);
+        const qty = Number(ev.qty) || 1, many = (ev._to || []).length > 1, toLabel = many ? 'Everyone (' + ev._to.length + ')' : names[1];
         if(g.anim){                                       // a gift with its own big animation (the cars)
           const fx = document.getElementById('gift-fx'), img = new Image();
           img.alt = ''; img.src = g.anim; fx.innerHTML = ''; fx.appendChild(img);
@@ -3828,7 +3888,8 @@ html, body{ overscroll-behavior-y: contain; }
           setTimeout(() => { if(img.parentNode === fx) fx.innerHTML = ''; }, ms + 250);
         }
         strip.classList.add('on');
-        strip.innerHTML = '<div class="gs-pill"><b>' + escapeHtml(names[0]) + '</b> sent <b>' + escapeHtml(g.name) + '</b> to <b>' + escapeHtml(names[1]) + '</b></div>';
+        strip.innerHTML = '<div class="gs-pill"><b>' + escapeHtml(names[0]) + '</b> sent <b>' + escapeHtml(g.name) + '</b>' + (qty > 1 ? ' <b>\u00d7' + qty + '</b>' : '') + (g.image ? '<img src="' + escapeHtml(g.image) + '" alt="">' : '') + ' to <b>' + escapeHtml(toLabel) + '</b></div>';
+        addGiftLine(ev, g, names, toLabel, qty);          // and the same gift as a card in the chat
         const pill = strip.firstChild, W = strip.clientWidth, w = pill.offsetWidth;
         let ms = Math.max(3800, (W + w) / 0.09);          // about 90 px a second, right edge to left edge
         if(giftQueue.length > 2) ms *= 0.6;               // many gifts waiting: go faster
@@ -3971,5 +4032,18 @@ html, body{ overscroll-behavior-y: contain; }
   });
 </script>
 
+<script>
+  // music player: the person on a mic seat plays songs from the phone; the room hears them through the voice connection
+  RoomMusic.mount({
+    room: () => lkRoom,
+    seated: () => !!(currentUser && seats.some(s => s && s.taken && s.userId === currentUser.id)),
+    toast: showToast
+  });
+  // swipe left / right between tabs (see swipe-tabs.js)
+  SwipeTabs.group({ root: document.getElementById('room-profile-modal'), level: 2, count: 2,
+    idx: () => document.getElementById('rptab-members').classList.contains('on') ? 1 : 0, set: i => rpTab(i ? 'members' : 'profile') });
+  SwipeTabs.group({ root: document.getElementById('emoji-back'), level: 2, count: 2,
+    idx: () => emojiTabNow === 2 ? 1 : 0, set: i => emojiTab(i + 1) });
+</script>
 </body>
 </html>

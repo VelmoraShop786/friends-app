@@ -308,17 +308,19 @@ html, body{ overscroll-behavior-y: contain; }
   /* ---------- Long-press menu on a message: Copy / Reply / Delete ---------- */
   .msg-menu-backdrop{
     display:none; position:fixed; inset:0; z-index:70;
-    background: rgba(10,25,20,0.35);
-    align-items:flex-end; justify-content:center;
+    background: rgba(10,25,20,0.22);
   }
   .msg-menu-backdrop.show{ display:flex; }
   .msg-menu{
-    width:100%; max-width:420px; background: var(--card);
-    border-radius:18px 18px 0 0; padding: 8px 0 max(8px, env(safe-area-inset-bottom, 0px));
+    position:fixed; left:10px; top:100px; width:190px; background: var(--card);
+    border:1px solid var(--line); border-radius:14px; padding:6px 0; box-shadow:0 10px 30px rgba(0,0,0,.55);
+    animation: menupop .14s ease-out;
   }
+  @keyframes menupop{ from{ opacity:0; transform:scale(.92); } to{ opacity:1; transform:none; } }
+  .bubble-row.menu-target .bubble{ box-shadow:0 0 0 2px rgba(240,194,74,.85); }
   .msg-menu button{
     display:flex; align-items:center; gap:12px; width:100%; border:none; background:none; cursor:pointer;
-    text-align:left; padding: 14px 20px; font-family:'Inter', sans-serif; font-size:0.92rem; color: var(--ink);
+    text-align:left; padding: 11px 16px; font-family:'Inter', sans-serif; font-size:0.9rem; color: var(--ink);
   }
   .msg-menu button:active{ background: var(--bg); }
   .msg-menu button.danger{ color:#b1362f; }
@@ -474,6 +476,9 @@ html, body{ overscroll-behavior-y: contain; }
     z-index:10;
   }
   .toast.show{ opacity:0.95; }
+  /* small confirmation messages: dark gold card, light text (they were cream on cream) */
+  .toast{ background:#241a0e !important; color:#ffe9b0 !important; border:1px solid rgba(240,194,74,.65); box-shadow:0 6px 20px rgba(0,0,0,.55); font-weight:600; text-align:center; max-width:86vw; z-index:9999 !important; }
+  .toast.show{ opacity:1; }
 
   /* ---------- Chat header menu + confirm dialog ---------- */
   .friend-menu{
@@ -560,6 +565,13 @@ html, body{ overscroll-behavior-y: contain; }
 </style>
 <link rel="stylesheet" href="pro.css">
   <link rel="stylesheet" href="theme-pages.css">
+  <style>
+    /* typing box: dark with light text (the text was the same colour as the white box) */
+    body.th-inbox .composer{ background:linear-gradient(180deg,#241a0e,#1a1209) !important; border-top:1px solid rgba(240,194,74,.35) !important; }
+    body.th-inbox .composer input[type=text]{ background:#140d05 !important; color:#f8ecd0 !important; border:1.5px solid #4b3a20 !important; caret-color:#f0c24a; }
+    body.th-inbox .composer input[type=text]:focus{ background:#1b1208 !important; border-color:#e8b93a !important; }
+    body.th-inbox .composer input::placeholder{ color:#8f7a4e !important; opacity:1; }
+  </style>
 </head>
 <body class="th-inbox">
 <div id="rk-boot"><div class="rk-boot-spin"><svg viewBox="0 0 96 72" aria-hidden="true"><defs><linearGradient id="rkg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#f2b92b"/><stop offset="1" stop-color="#b87a0a"/></linearGradient><linearGradient id="rkg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="rkc"><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z"/></clipPath></defs><path d="M21 14C11 14 5 26 4 43c-1 13 5 22 13 22 8 0 12-8 18-14h26c6 6 10 14 18 14 8 0 14-9 13-22-1-17-7-29-17-29z" fill="url(#rkg1)" stroke="#7a4a00" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 17c-7 0-12 10-13 24" fill="none" stroke="#fffbe0" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"/><g clip-path="url(#rkc)"><g class="rk-shine"><rect x="-8" y="0" width="14" height="72" fill="url(#rkg2)" transform="skewX(-20)"/></g></g><rect x="22.5" y="26" width="7" height="22" rx="2" fill="#3a2308"/><rect x="15" y="33.5" width="22" height="7" rx="2" fill="#3a2308"/><circle cx="70" cy="28" r="4" fill="#ff5a78" stroke="#7a1030" stroke-width="1"/><circle cx="78" cy="36" r="4" fill="#35d07f" stroke="#0b6a3a" stroke-width="1"/><circle cx="70" cy="44" r="4" fill="#3aa0ff" stroke="#0b4a8a" stroke-width="1"/><circle cx="62" cy="36" r="4" fill="#ffd23f" stroke="#8a6200" stroke-width="1"/><rect x="40" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><rect x="50" y="38" width="6" height="3" rx="1.5" fill="#3a2308" fill-opacity=".7"/><path class="rk-sp" d="M86 4l1.6 4.4L92 10l-4.4 1.6L86 16l-1.6-4.4L80 10l4.4-1.6z" fill="#ffd95e"/><path class="rk-sp rk-sp2" d="M8 6l1.2 3.2L12.4 10.4 9.2 11.6 8 14.8 6.8 11.6 3.6 10.4 6.8 9.2z" fill="#ffd95e"/></svg></div><div id="rk-boot-text">Loading...</div></div>
@@ -1032,7 +1044,7 @@ html, body{ overscroll-behavior-y: contain; }
       imgId: TextPolicy.imageId(TextPolicy.clean(m.content, 'message')),
       voice: TextPolicy.voiceParse(TextPolicy.clean(m.content, 'message')),
       time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      replyTo: null
+      replyTo: m.reply_to_name ? { name: m.reply_to_name, text: TextPolicy.clean(m.reply_to_text || '', 'reply') } : null
     }));
     await loadSharedRooms(messages);
     await loadLudoCards(messages);
@@ -1168,15 +1180,17 @@ html, body{ overscroll-behavior-y: contain; }
       let startX = 0, dragging = false, dx = 0, pressTimer = null;
 
       function clearPressTimer(){ if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; } }
-      function start(x){
-        startX = x; dragging = true; dx = 0; rsSuppress = false;
+      let startY = 0;
+      function start(x, y){
+        startX = x; startY = y || 0; dragging = true; dx = 0; rsSuppress = false;
         clearPressTimer();
         // Holding still (not swiping) for a moment opens Copy / Reply / Delete for this message.
-        pressTimer = setTimeout(() => { rsSuppress = true; openMsgMenu(row); dragging = false; }, 480);
+        pressTimer = setTimeout(() => { rsSuppress = true; openMsgMenu(row); dragging = false; }, 650);
       }
-      function move(x){
+      function move(x, y){
         if(!dragging) return;
         dx = x - startX;
+        if(Math.abs((y || 0) - startY) > 10) clearPressTimer();   // the finger is scrolling the chat, not holding
         if(Math.abs(dx) > 8){ clearPressTimer(); rsSuppress = true; }   // it's a swipe, not a long press
         const valid = isMe ? dx < 0 : dx > 0;
         const clamped = valid ? Math.max(Math.min(dx, 60), -60) : 0;
@@ -1196,11 +1210,11 @@ html, body{ overscroll-behavior-y: contain; }
         dx = 0;
       }
 
-      inner.addEventListener('touchstart', e => start(e.touches[0].clientX), {passive:true});
-      inner.addEventListener('touchmove', e => move(e.touches[0].clientX), {passive:true});
+      inner.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), {passive:true});
+      inner.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY), {passive:true});
       inner.addEventListener('touchend', end);
-      inner.addEventListener('mousedown', e => start(e.clientX));
-      inner.addEventListener('mousemove', e => move(e.clientX));
+      inner.addEventListener('mousedown', e => start(e.clientX, e.clientY));
+      inner.addEventListener('mousemove', e => move(e.clientX, e.clientY));
       inner.addEventListener('mouseup', end);
       inner.addEventListener('mouseleave', end);
       inner.addEventListener('contextmenu', e => e.preventDefault());   // our own menu replaces the browser's
@@ -1216,11 +1230,22 @@ html, body{ overscroll-behavior-y: contain; }
     const isMine = messages[i].from === 'me';
     document.getElementById('msg-menu-delete').style.display = isMine ? 'flex' : 'none';
     document.getElementById('msg-menu-report').style.display = isMine ? 'none' : 'flex';   // you can only report what THEY wrote
-    document.getElementById('msg-menu').classList.add('show');
+    const bd = document.getElementById('msg-menu'), menu = bd.querySelector('.msg-menu');
+    bd.classList.add('show');
+    const target = row.querySelector('.bubble-row-inner') || row, r = target.getBoundingClientRect();
+    const mw = menu.offsetWidth, mh = menu.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, gap = 8;
+    let left = row.classList.contains('me') ? r.right - mw : r.left;           // lined up with the message's own side
+    left = Math.max(10, Math.min(vw - mw - 10, left));
+    const inLowerHalf = (r.top + r.height / 2) > vh / 2;
+    let top = inLowerHalf ? r.top - mh - gap : r.bottom + gap;                // message low on the screen -> menu above it, message high -> menu below it
+    top = Math.max(76, Math.min(vh - mh - 10, top));
+    menu.style.left = left + 'px'; menu.style.top = top + 'px';
+    row.classList.add('menu-target');
     if(navigator.vibrate) navigator.vibrate(12);
   }
   function closeMsgMenu(){
     document.getElementById('msg-menu').classList.remove('show');
+    document.querySelectorAll('.bubble-row.menu-target').forEach(r => r.classList.remove('menu-target'));
   }
   function msgMenuCopy(){
     const m = messages[msgMenuIndex];
@@ -1307,12 +1332,15 @@ html, body{ overscroll-behavior-y: contain; }
     if(Safety.isBlocked(currentChatId) || Safety.isBlockedBy(currentChatId)){ applyChatBlockState(); return; }
     input.value = '';
     input.dispatchEvent(new Event('input'));    // the mic comes back when the box is empty
+    const rep = currentReply;       // the message I am answering (kept before the bar is cleared)
     cancelReply();
-    const { error } = await supabaseClient.from('direct_messages').insert({
-      sender_id: currentUser.id,
-      receiver_id: currentChatId,
-      content: value
-    });
+    const row = { sender_id: currentUser.id, receiver_id: currentChatId, content: value };
+    if(rep){ row.reply_to_name = TextPolicy.clean(rep.name, 'reply'); row.reply_to_text = TextPolicy.clean(rep.text, 'reply'); }
+    let { error } = await supabaseClient.from('direct_messages').insert(row);
+    if(error && rep && /reply_to/i.test(error.message || '')){        // sql-50 not run yet: send it as a plain message
+      delete row.reply_to_name; delete row.reply_to_text;
+      ({ error } = await supabaseClient.from('direct_messages').insert(row));
+    }
     if(error){
       if(/row-level security|violates/i.test(error.message || '')){
         showToast('You are no longer friends with this person.');
@@ -1559,5 +1587,6 @@ html, body{ overscroll-behavior-y: contain; }
   })();
 </script>
 
+<script src="avatar-video.js"></script>
 </body>
 </html>

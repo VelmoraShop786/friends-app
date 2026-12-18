@@ -60,6 +60,18 @@
       return { ok: true, data: r && r.data };
     }, function(){ return { ok: false, error: 'Could not send the gift.' }; });
   }
+  // one gift x qty to one or many people (sql-51). missing:true = sql-51 was not run yet
+  function sendMulti(roomId, toIds, giftId, qty){
+    var c = sb(); if(!c) return Promise.resolve({ ok: false, error: 'Not connected.' });
+    return Promise.resolve(c.rpc('send_gift_multi', { p_room: String(roomId || ''), p_to: toIds, p_gift: giftId, p_qty: qty })).then(function(r){
+      if(r && r.error){
+        var m = r.error.message || '';
+        if(/send_gift_multi/i.test(m) && /(not exist|could not find|schema cache)/i.test(m)) return { ok: false, missing: true, error: 'Run sql-51 first (gift quantity).' };
+        return { ok: false, error: m || 'Could not send the gift.' };
+      }
+      return { ok: true, data: r && r.data };
+    }, function(){ return { ok: false, error: 'Could not send the gift.' }; });
+  }
   function wallet(){
     var c = sb(); if(!c) return Promise.resolve(null);
     return Promise.resolve(c.rpc('get_wallet')).then(function(r){ return (r && r.data) || null; }, function(){ return null; });
@@ -84,5 +96,5 @@
     });
   }
 
-  root.Gifts = { load: load, byId: byId, send: send, wallet: wallet, renderProfile: renderProfile, priceHtml: priceHtml, gemSvg: GEM, coinSvg: COIN, esc: esc, short: short };
+  root.Gifts = { load: load, byId: byId, send: send, sendMulti: sendMulti, wallet: wallet, renderProfile: renderProfile, priceHtml: priceHtml, gemSvg: GEM, coinSvg: COIN, esc: esc, short: short };
 })(typeof window !== 'undefined' ? window : globalThis);
