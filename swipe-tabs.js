@@ -24,7 +24,8 @@
   }
   function move(g, dir){
     var i = g.idx(); if(i < 0) return false;
-    var j = i + dir; if(j < 0 || j >= g.count) return false;
+    var n = typeof g.count === 'function' ? g.count() : g.count;
+    var j = i + dir; if(j < 0 || j >= n) return false;
     g.set(j);
     var p = g.pane && g.pane();
     if(p && p.animate){ try{ p.animate([{ opacity: .35, transform: 'translateX(' + (dir * 28) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' }); }catch(e){} }

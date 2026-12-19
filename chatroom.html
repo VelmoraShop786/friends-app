@@ -4034,16 +4034,18 @@ html, body{ overscroll-behavior-y: contain; }
 
 <script>
   // music player: the person on a mic seat plays songs from the phone; the room hears them through the voice connection
-  RoomMusic.mount({
+  try{ if(window.RoomMusic) RoomMusic.mount({
     room: () => lkRoom,
     seated: () => !!(currentUser && seats.some(s => s && s.taken && s.userId === currentUser.id)),
     toast: showToast
-  });
+  }); }catch(err){ console.warn('room music:', err); }
   // swipe left / right between tabs (see swipe-tabs.js)
+  try{ if(window.SwipeTabs){
   SwipeTabs.group({ root: document.getElementById('room-profile-modal'), level: 2, count: 2,
     idx: () => document.getElementById('rptab-members').classList.contains('on') ? 1 : 0, set: i => rpTab(i ? 'members' : 'profile') });
   SwipeTabs.group({ root: document.getElementById('emoji-back'), level: 2, count: 2,
     idx: () => emojiTabNow === 2 ? 1 : 0, set: i => emojiTab(i + 1) });
+  } }catch(err){ console.warn('swipe tabs:', err); }
 </script>
 </body>
 </html>

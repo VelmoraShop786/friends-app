@@ -1634,6 +1634,8 @@
 
   // ---------- swipe left / right to change the tab (see swipe-tabs.js) ----------
   (function(){
+   try{
+    if(!window.SwipeTabs) return;                      // swipe-tabs.js missing: the app still starts, only the swipe is off
     const MAIN = ['you', 'game', 'chat', 'social'], SOC = ['message', 'friends', 'requests'];
     const $ = id => document.getElementById(id);
     const overlayOpen = () => !!document.querySelector('.profile-modal.show, [class*="backdrop"].show, .pp-pick, .pp-menu.show');
@@ -1643,7 +1645,7 @@
       accept: t => !!t.closest('.screen') && !overlayOpen(),
       idx: () => MAIN.indexOf(activeMain()), set: i => showScreen(MAIN[i]), pane: () => $('screen-' + activeMain()) });
     // Chat tab: Recently | Friends | Official | Follow
-    SwipeTabs.group({ root: $('screen-chat'), level: 1, count: ROOM_TABS.length,
+    SwipeTabs.group({ root: $('screen-chat'), level: 1, count: () => ROOM_TABS.length,
       idx: () => ROOM_TABS.indexOf(roomTab), set: i => showRoomTab(ROOM_TABS[i]), pane: () => $('rc-grid') || $('screen-chat') });
     // Social tab: Message | Friends | Requests
     SwipeTabs.group({ root: $('screen-social'), level: 1, count: SOC.length,
@@ -1656,6 +1658,7 @@
     // owner panel reports: Open | Resolved | Appeals | Suspended
     const RT = ['open', 'resolved', 'appeals', 'suspended'], rt = $('rp-tab-open') && $('rp-tab-open').closest('.screen, .profile-modal');
     if(rt) SwipeTabs.group({ root: rt, level: 1, count: RT.length, idx: () => RT.indexOf(reportTab), set: i => showReportTab(RT[i]) });
+   }catch(err){ console.warn('swipe tabs:', err); }
   })();
 
   // ---------- Message + Recent lists — real Supabase (accepted friends + direct_messages) ----------
