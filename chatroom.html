@@ -522,6 +522,9 @@ html, body{ overscroll-behavior-y: contain; }
     border-color: transparent;               /* someone sits here: only his picture is shown (a cut-out photo has no disc behind it) */
     background: transparent;
   }
+  .seat.musicing{ overflow:visible; z-index:4; }
+  .seat.musicing .seat-circle{ border-color:#ffd978; }
+  .music-note{ position:absolute; z-index:6; pointer-events:none; line-height:1; filter:drop-shadow(0 0 5px rgba(255,217,120,.9)); }
   .seat.speaking .seat-circle{
     border-color: var(--teal);
     animation: pulse 1.2s infinite;
@@ -1412,6 +1415,14 @@ html, body{ overscroll-behavior-y: contain; }
   let realtimeMembers = [];
   let dbPresenceRows = [];
 
+  let presenceChannel = null, myMusicOn = false, musicIds = new Set();      // who is playing a song right now (shared through presence)
+  function presencePayload(){ return { id: currentUser.id, name: currentProfile.name, avatar_url: currentProfile.avatar_url || null, id_number: currentProfile.id_number, at: myJoinAt, music: myMusicOn }; }
+  function setMusicPresence(on){
+    myMusicOn = !!on;
+    if(currentUser){ if(myMusicOn) musicIds.add(currentUser.id); else musicIds.delete(currentUser.id); }
+    try{ syncSeatVoiceUi(); }catch(e){}
+    try{ if(presenceChannel) presenceChannel.track(presencePayload()); }catch(e){}
+  }
   const myJoinAt = Date.now();   // when I entered this room (shared with the others through presence, so everybody sees the same order)
   function selfMember(){
     return {
@@ -1544,6 +1555,8 @@ html, body{ overscroll-behavior-y: contain; }
     });
     channel.on('presence', { event: 'sync' }, () => {
       const state = channel.presenceState();
+      musicIds = new Set(Object.values(state).map(en => en[0]).filter(e => e && e.music && e.id).map(e => e.id));
+      try{ syncSeatVoiceUi(); }catch(e){}
       realtimeMembers = Object.values(state).map(entries => {
         const e = entries[0];
         const initial = TextPolicy.initial(e.name);
@@ -1568,7 +1581,8 @@ html, body{ overscroll-behavior-y: contain; }
     });
     channel.subscribe(async (status) => {
       if(status === 'SUBSCRIBED'){
-        await channel.track({ id: currentUser.id, name: currentProfile.name, avatar_url: currentProfile.avatar_url || null, id_number: currentProfile.id_number, at: myJoinAt });
+        presenceChannel = channel;
+        await channel.track(presencePayload());
         setTimeout(() => { presenceReady = true; }, 2500);
       }
     });
@@ -2765,7 +2779,9 @@ html, body{ overscroll-behavior-y: contain; }
     const v = voiceState();
     document.querySelectorAll('#seats-grid .seat[data-uid]').forEach(el => {
       const uid = el.getAttribute('data-uid');
-      el.classList.toggle('speaking', !!uid && v.known && v.speaking.has(uid));
+      const music = !!uid && musicIds.has(uid);
+      el.classList.toggle('speaking', (!!uid && v.known && v.speaking.has(uid)) || music);   // a song gives the seat the same voice ring
+      el.classList.toggle('musicing', music);
       el.classList.toggle('muted', !!uid && v.known && v.muted.has(uid));
     });
   }
@@ -4035,10 +4051,33 @@ html, body{ overscroll-behavior-y: contain; }
 <script>
   // music player: the person on a mic seat plays songs from the phone; the room hears them through the voice connection
   try{ if(window.RoomMusic) RoomMusic.mount({
+    onState: on => setMusicPresence(on),
     room: () => lkRoom,
     seated: () => !!(currentUser && seats.some(s => s && s.taken && s.userId === currentUser.id)),
     toast: showToast
   }); }catch(err){ console.warn('room music:', err); }
+  // music notes fly out of the seat circle of whoever is playing a song, in every direction, and fade after a short way
+  setInterval(() => {
+    try{
+      document.querySelectorAll('#seats-grid .seat.musicing').forEach(seat => {
+        const circle = seat.querySelector('.seat-circle'); if(!circle || !circle.animate) return;
+        for(let k = 0; k < 2; k++){
+          const n = document.createElement('span'); n.className = 'music-note';
+          n.textContent = Math.random() < 0.5 ? '\ud83c\udfb5' : '\ud83c\udfb6';
+          n.style.left = (circle.offsetLeft + circle.offsetWidth / 2) + 'px'; n.style.top = (circle.offsetTop + circle.offsetHeight / 2) + 'px';
+          n.style.fontSize = (15 + Math.random() * 10) + 'px';
+          seat.appendChild(n);
+          const ang = Math.random() * Math.PI * 2, dist = 55 + Math.random() * 45;
+          const a = n.animate([
+            { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 },
+            { transform: 'translate(-50%,-50%) scale(.9)', opacity: 1, offset: 0.2 },
+            { transform: 'translate(calc(-50% + ' + (Math.cos(ang) * dist).toFixed(1) + 'px), calc(-50% + ' + (Math.sin(ang) * dist).toFixed(1) + 'px)) scale(1.15) rotate(' + ((Math.random() - 0.5) * 60).toFixed(0) + 'deg)', opacity: 0 }
+          ], { duration: 1700, easing: 'ease-out' });
+          a.onfinish = () => n.remove();
+        }
+      });
+    }catch(e){}
+  }, 800);
   // swipe left / right between tabs (see swipe-tabs.js)
   try{ if(window.SwipeTabs){
   SwipeTabs.group({ root: document.getElementById('room-profile-modal'), level: 2, count: 2,

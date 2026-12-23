@@ -77,27 +77,51 @@
     audio.addEventListener('ended', function(){ if(mode === 'one'){ audio.currentTime = 0; audio.play(); } else step(1, true); });
     audio.addEventListener('error', function(){ toast('This song could not be played'); refresh(); });
   }
-  async function ensurePublished(){
-    var room = cfg.room(), LK = root.LivekitClient;
-    if(!room || !room.localParticipant || !LK){ toast('Voice is not connected yet. Try again in a moment.'); return false; }
+  var publishing = null, failCount = 0, lastErrAt = 0, lastState = false;
+  function quietToast(m){ if(Date.now() - lastErrAt > 8000){ lastErrAt = Date.now(); toast(m); } }   // an error is shown at most once every 8 seconds
+  var offTimer = 0;
+  function nowPlaying(){ return !!(audio && !audio.paused && curId && track); }
+  function notifyState(){
+    if(nowPlaying()){
+      clearTimeout(offTimer);
+      if(!lastState){ lastState = true; try{ if(cfg.onState) cfg.onState(true); }catch(e){} }
+    } else if(lastState && !offTimer){
+      offTimer = setTimeout(function(){          // "off" is only sent if it stays off (the gap between two songs is not "off")
+        offTimer = 0;
+        if(!nowPlaying() && lastState){ lastState = false; try{ if(cfg.onState) cfg.onState(false); }catch(e){} }
+      }, 800);
+    }
+  }
+  function ensurePublished(){                  // only ONE publish runs at a time (a second one at the same moment was refused: "same ID already published")
+    if(publishing) return publishing;
+    publishing = doPublish().then(function(ok){ publishing = null; return ok; }, function(){ publishing = null; return false; });
+    return publishing;
+  }
+  async function doPublish(){
+    var room = cfg.room(), LK = root.LivekitClient, ms = null;
+    if(!room || !room.localParticipant || !LK){ quietToast('Voice is not connected yet. Try again in a moment.'); return false; }
     if(track && pubRoom === room) return true;
+    if(track && pubRoom && pubRoom !== room){ try{ track.mediaStreamTrack && track.mediaStreamTrack.stop(); }catch(e){} track = null; pubRoom = null; }   // that connection is gone
     try{
-      if(track && pubRoom && pubRoom !== room){ track = null; }   // old connection is gone
-      var ms = dest.stream.getAudioTracks()[0];
-      track = new LK.LocalAudioTrack(ms);
+      ms = dest.stream.getAudioTracks()[0].clone();                 // a fresh id every time
+      var t = new LK.LocalAudioTrack(ms);
+      track = t; pubRoom = room;                                    // remembered at once, so nothing can publish it twice
       var opts = { name: 'music', source: LK.Track.Source.ScreenShareAudio, dtx: false, red: false };
       if(LK.AudioPresets && LK.AudioPresets.music) opts.audioPreset = LK.AudioPresets.music;
-      await room.localParticipant.publishTrack(track, opts);
-      pubRoom = room; return true;
+      await room.localParticipant.publishTrack(t, opts);
+      failCount = 0; notifyState(); return true;
     }catch(err){
-      track = null; pubRoom = null;
-      toast('Music could not be sent to the room: ' + ((err && err.message) || 'not allowed'));
+      try{ if(ms) ms.stop(); }catch(e){}
+      track = null; pubRoom = null; failCount++;
+      quietToast('Music could not be sent to the room: ' + ((err && err.message) || 'not allowed'));
       return false;
     }
   }
   async function unpublish(){
     var t = track, r = pubRoom; track = null; pubRoom = null;
     try{ if(t && r && r.localParticipant) await r.localParticipant.unpublishTrack(t, false); }catch(e){}
+    try{ if(t && t.mediaStreamTrack) t.mediaStreamTrack.stop(); }catch(e){}
+    notifyState();
   }
   async function playRec(rec){
     if(!cfg.seated()){ toast('Take a mic seat first to play music.'); return; }
@@ -106,6 +130,7 @@
     if(objUrl) URL.revokeObjectURL(objUrl);
     objUrl = URL.createObjectURL(rec.blob); audio.src = objUrl; curId = rec.id;
     try{ await audio.play(); }catch(e){ toast('This song could not be played'); return; }
+    failCount = 0;
     var ok = await ensurePublished();
     if(!ok){ audio.pause(); }
     refresh();
@@ -136,6 +161,7 @@
     el.play.innerHTML = (audio && !audio.paused && curId) ? SVG.pause : SVG.play;
     el.mode.textContent = MODES[mode];
     el.fab.classList.toggle('spin', !!(audio && !audio.paused && curId));
+    notifyState();
     if(el.lib.classList.contains('show')) drawList();
   }
   function drawList(){
@@ -221,7 +247,9 @@
       var seated = !!cfg.seated();
       fab.style.display = seated ? 'flex' : 'none';
       if(!seated){ if(track || (audio && !audio.paused)){ stopAll(); toast('Music stopped (you left the mic seat)'); } closeSheet(); return; }
-      if(audio && !audio.paused && curId && (!track || pubRoom !== cfg.room())) ensurePublished();
+      if(audio && !audio.paused && curId && (!track || pubRoom !== cfg.room())){
+        if(failCount < 3) ensurePublished(); else { audio.pause(); refresh(); }   // gives up after 3 failed tries instead of trying for ever
+      }
     }, 1500);
   }
   root.RoomMusic = {

@@ -571,6 +571,8 @@ html, body{ overscroll-behavior-y: contain; }
     body.th-inbox .composer input[type=text]{ background:#140d05 !important; color:#f8ecd0 !important; border:1.5px solid #4b3a20 !important; caret-color:#f0c24a; }
     body.th-inbox .composer input[type=text]:focus{ background:#1b1208 !important; border-color:#e8b93a !important; }
     body.th-inbox .composer input::placeholder{ color:#8f7a4e !important; opacity:1; }
+    body.th-inbox #text-input, body.th-inbox #text-input:focus{ background:#140d05 !important; color:#f8ecd0 !important; -webkit-text-fill-color:#f8ecd0 !important; }
+    body.th-inbox #text-input::placeholder{ color:#8f7a4e !important; -webkit-text-fill-color:#8f7a4e !important; opacity:1; }
   </style>
 </head>
 <body class="th-inbox">
@@ -1588,5 +1590,17 @@ html, body{ overscroll-behavior-y: contain; }
 </script>
 
 <script src="avatar-video.js"></script>
+<script>
+  // typing box: dark box and light text, forced on the element itself (nothing in a style sheet can beat this)
+  (function(){
+    const ti = document.getElementById('text-input'); if(!ti) return;
+    const force = () => {
+      ti.style.setProperty('background', '#140d05', 'important'); ti.style.setProperty('color', '#f8ecd0', 'important');
+      ti.style.setProperty('-webkit-text-fill-color', '#f8ecd0', 'important'); ti.style.setProperty('caret-color', '#f0c24a', 'important');
+      ti.style.setProperty('border', '1.5px solid #4b3a20', 'important');
+    };
+    force(); ti.addEventListener('focus', force); ti.addEventListener('blur', force); ti.addEventListener('input', force);
+  })();
+</script>
 </body>
 </html>

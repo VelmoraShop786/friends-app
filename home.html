@@ -1020,6 +1020,7 @@
       <div class="you-card" onclick="location.href='appeal.html'"><span>Appeal for another account</span><span class="arrow">›</span></div>
       <div class="section-title" style="margin-top:18px;">App</div>
       <div class="you-card" onclick="toggleBall()"><span>Floating Back button</span><span class="arrow" id="ball-state">On</span></div>
+      <div class="you-card" onclick="toggleMusic()"><span>App music</span><span class="arrow" id="music-state">On</span></div>
       <div class="section-title" style="margin-top:18px;">More</div>
       <div class="you-card" onclick="location.href='terms.html'"><span>Terms &amp; Conditions</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="location.href='privacy.html'"><span>Privacy Policy</span><span class="arrow">›</span></div>
@@ -1534,7 +1535,10 @@
   function ballIsOn(){ try{ return window.parent.AppShell.ballOn(); }catch(e){ return true; } }
   function paintBallRow(){ const el = document.getElementById('ball-state'); if(el) el.textContent = ballIsOn() ? 'On' : 'Off'; }
   function toggleBall(){ try{ window.parent.AppShell.setBall(!ballIsOn()); }catch(e){} paintBallRow(); }
-  function openMenuPage(){ paintBallRow(); paintLockRow(); document.getElementById('menu-page').classList.add('show'); }
+  function musicIsOn(){ try{ return window.parent.AppShell.musicOn(); }catch(e){ return true; } }
+  function paintMusicRow(){ const el = document.getElementById('music-state'); if(el) el.textContent = musicIsOn() ? 'On' : 'Off'; }
+  function toggleMusic(){ try{ window.parent.AppShell.setMusic(!musicIsOn()); }catch(e){} paintMusicRow(); }
+  function openMenuPage(){ paintBallRow(); paintMusicRow(); paintLockRow(); document.getElementById('menu-page').classList.add('show'); }
   function closeMenuPage(){ const m = document.getElementById('menu-page'); if(m) m.classList.remove('show'); }
 
   // bottom-nav effects: three small butterflies per tab (only visible on the open tab) + a tiny tap vibration

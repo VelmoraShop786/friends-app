@@ -75,6 +75,35 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
   var content = document.getElementById('content-frame');
   var room = { frame:null, id:null, visible:false, guard:false, ignorePop:0 };
 
+  // ---- app music: ONE song for the whole app. It plays only when: the switch in Settings is On, no room is open (a kept room counts as open,
+  //      people may be talking), and the page is not Ludo (Ludo has its own sounds). It starts after the first tap (the phone does not allow it before). ----
+  var LS_MUSIC = 'fesgo-app-music', MUSIC_VOL = 0.3, NO_MUSIC = /^ludo(\.html)?(\?|#|$)/i;
+  var musicEl = null, musicUnlocked = false, musicFade = 0;
+  function musicOn(){ try{ return localStorage.getItem(LS_MUSIC) !== 'off'; }catch(e){ return true; } }
+  function wantMusic(){ return musicOn() && !room.frame && !NO_MUSIC.test(curPath || '') && !document.hidden; }
+  function fadeMusic(to, done){
+    clearInterval(musicFade); if(!musicEl) return;
+    musicFade = setInterval(function(){
+      var v = musicEl.volume, d = to - v;
+      if(Math.abs(d) < 0.02){ musicEl.volume = to; clearInterval(musicFade); if(done) done(); return; }
+      musicEl.volume = Math.max(0, Math.min(1, v + (d > 0 ? 0.02 : -0.03)));
+    }, 60);
+  }
+  function applyMusic(){
+    try{
+      if(wantMusic() && musicUnlocked){
+        if(!musicEl){ musicEl = new Audio('app-music.mp3'); musicEl.loop = true; musicEl.volume = 0; musicEl.preload = 'auto'; }
+        if(musicEl.paused){ var p = musicEl.play(); if(p && p.catch) p.catch(function(){ musicUnlocked = false; }); }
+        fadeMusic(MUSIC_VOL);
+      } else if(musicEl && !musicEl.paused){
+        fadeMusic(0, function(){ if(!wantMusic() || !musicUnlocked) musicEl.pause(); });
+      }
+    }catch(e){}
+  }
+  function unlockMusic(){ if(musicUnlocked) return; musicUnlocked = true; applyMusic(); }
+  document.addEventListener('pointerdown', unlockMusic, true);
+  document.addEventListener('visibilitychange', applyMusic);
+
   // ---- first page to show (?p=home.html). Only plain same-site paths are accepted. ----
   function startPage(){
     var p = '';
@@ -167,6 +196,8 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
       }catch(e){}
     }
   };
+  AppShell.musicOn = musicOn;
+  AppShell.setMusic = function(on){ try{ localStorage.setItem(LS_MUSIC, on ? 'on' : 'off'); }catch(e){} applyMusic(); };
   window.AppShell = AppShell;
 
   // ---- the floating Back ball (only inside the app) ----
@@ -180,11 +211,13 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
     try{ var l = content.contentWindow.location; var p = (l.pathname || '').replace(/^\/+/, '') + (l.search || ''); return (!p || /app\.html/i.test(p)) ? '' : p; }catch(e){ return ''; }
   }
   function updateBall(){
+    applyMusic();
     var show = ballOn() && (room.visible || (curPath && !HIDE_ON.test(curPath)));
     ball.style.display = show ? 'flex' : 'none';
     if(show) placeFromSaved();
   }
   content.addEventListener('load', function(){
+    try{ content.contentDocument.addEventListener('pointerdown', unlockMusic, true); }catch(e){}   // a tap inside the page also unlocks the music
     var p = pagePath(); curPath = p;
     if(p){ var i = trail.indexOf(p); if(i >= 0) trail.length = i + 1; else trail.push(p); if(trail.length > 30) trail.shift(); }
     updateBall();

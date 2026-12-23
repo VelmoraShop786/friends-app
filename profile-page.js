@@ -36,6 +36,7 @@
     '.pp-menu > div{ width:100%; box-sizing:border-box; background:#241a0a; border-radius:18px 18px 0 0; padding:14px 16px calc(22px + env(safe-area-inset-bottom,0px)); max-height:80%; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }' +
     '.pp-menu .sf-actions, .pp-menu .profile-actions, .pp-menu .profile-role{ width:100%; max-width:none; margin:0; justify-content:center; }' +
     '.pp-menu .pp-close{ border:0; border-radius:12px; padding:12px; background:rgba(255,255,255,.12); color:#f6e7bb; font:700 .92rem Inter,system-ui,sans-serif; }' +
+    '.pp-mk{ border:0; border-radius:16px; padding:9px 16px; font:800 .88rem Inter,system-ui,sans-serif; background:linear-gradient(180deg,#f3cd62,#c9971c); color:#3a2705; cursor:pointer; }' +
     '.pp-btns{ display:flex; gap:10px; margin-top:14px; } .pp-btns button{ flex:1; padding:12px; border:0; border-radius:12px; font:700 .92rem Inter,system-ui,sans-serif; background:rgba(255,255,255,.12); color:#f6e7bb; } .pp-btns .ok{ background:#e8b93a; color:#3a2705; }';
   document.head.appendChild(css);
 
@@ -83,7 +84,8 @@
   function online(c, id){
     return Promise.resolve(c.from('room_presence').select('user_id', { count: 'exact', head: true }).eq('room_id', id).gt('last_seen', new Date(Date.now() - 30000).toISOString())).then(function(r){ return (r && r.count) || 0; }, function(){ return 0; });
   }
-  function rowHtml(label, room, n, gear){
+  function rowHtml(label, room, n, gear, create){
+    if(!room && create) return '<div class="pp-row"><b class="pp-lab">' + label + '</b><button type="button" class="pp-mk" data-create="1">+ Create my room</button></div>';
     var pic = room && room.picture_url ? '<img src="' + esc(room.picture_url) + '" alt="">' : '<img alt="" style="visibility:hidden">';
     return '<div class="pp-row" ' + (room ? 'data-go="' + esc(room.id) + '"' : '') + '><b class="pp-lab">' + label + '</b>' + pic +
       '<span class="pp-nm' + (room ? '' : ' dim') + '">' + (room ? esc(room.name || 'Room') : (gear ? 'Tap the gear to choose' : 'Not set')) + '</span>' +
@@ -91,9 +93,10 @@
       (gear ? '<button type="button" class="pp-go" data-gear="1" title="Choose a room">⚙</button>' : (room ? '<span class="pp-go">›</span>' : '')) + '</div>';
   }
   function paintRooms(b, mine, sup, isMe, mineN, supN){
-    b.rooms.innerHTML = '<div class="pp-tag"><span>Voice Room</span></div>' + rowHtml('My Room', mine, mineN, false) + rowHtml('Supported Room', sup, supN, isMe);
+    b.rooms.innerHTML = '<div class="pp-tag"><span>Voice Room</span></div>' + rowHtml('My Room', mine, mineN, false, isMe && typeof root.createRoom === 'function') + rowHtml('Supported Room', sup, supN, isMe);
     b.rooms.style.display = (mine || sup || isMe) ? 'block' : 'none';
     Array.prototype.forEach.call(b.rooms.querySelectorAll('.pp-row[data-go]'), function(r){ r.onclick = function(e){ if(e.target.closest('[data-gear]')) return; goRoom(r.getAttribute('data-go')); }; });
+    var mk = b.rooms.querySelector('[data-create]'); if(mk) mk.onclick = function(e){ e.stopPropagation(); try{ root.createRoom(); }catch(err){} };
     var g = b.rooms.querySelector('[data-gear]'); if(g) g.onclick = function(e){ e.stopPropagation(); pick(b, sup && sup.id); };
   }
   async function pick(b, currentId){
@@ -143,7 +146,7 @@
     }
     if(mine !== token) return;
     if(cnt){ b.stats.innerHTML = '<div><b>' + ((cnt[0] && cnt[0].count) || 0) + '</b><span>Gifts sent</span></div><div><b>' + ((cnt[1] && cnt[1].count) || 0) + '</b><span>Gifts received</span></div>'; b.stats.style.display = 'flex'; }
-    var mr = await c.from('rooms').select('id,name,picture_url').eq('owner_id', uid).or('is_official.is.null,is_official.eq.false').limit(1);
+    var mr = await c.from('rooms').select('id,name,picture_url').eq('owner_id', uid).order('is_official', { ascending: true, nullsFirst: true }).limit(1);
     var sr = p.supported_room_id ? await c.from('rooms').select('id,name,picture_url').eq('id', p.supported_room_id).maybeSingle() : null;
     if(mine !== token) return;
     var myRoom = (mr && mr.data && mr.data[0]) || null, supRoom = (sr && sr.data) || null;
@@ -156,7 +159,7 @@
     var c = sb(); if(!c || !box || !uid) return;
     var pr = await c.from('profiles').select('supported_room_id').eq('id', uid).maybeSingle();
     var p = (pr && pr.data) || {};
-    var mr = await c.from('rooms').select('id,name,picture_url').eq('owner_id', uid).or('is_official.is.null,is_official.eq.false').limit(1);
+    var mr = await c.from('rooms').select('id,name,picture_url').eq('owner_id', uid).order('is_official', { ascending: true, nullsFirst: true }).limit(1);
     var sr = p.supported_room_id ? await c.from('rooms').select('id,name,picture_url').eq('id', p.supported_room_id).maybeSingle() : null;
     var myRoom = (mr && mr.data && mr.data[0]) || null, supRoom = (sr && sr.data) || null;
     var ns = await Promise.all([myRoom ? online(c, myRoom.id) : 0, supRoom ? online(c, supRoom.id) : 0]);
