@@ -251,6 +251,8 @@
 
   /* ---- spectators: the eye, the sheet on top, the two chats ---- */
   .gleft{ display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap; }
+  #sfxchip .sx, #sfxchip.off .sw{ display:none; }
+  #sfxchip.off .sx{ display:inline; }
   .eyechip{ position:relative; display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:linear-gradient(180deg,#7a63ff,#3b27c9); color:#fff; font:800 .8rem 'Inter',sans-serif; cursor:pointer; box-shadow:0 3px 8px rgba(59,39,201,.45), inset 0 1.5px 0 rgba(255,255,255,.45); }
   .eyechip[hidden], .watchpill[hidden], .eyechip .rdot[hidden], .gchat[hidden], .gc-row[hidden]{ display:none; }
   .eyechip .rdot{ position:absolute; top:-4px; right:-4px; width:12px; height:12px; border-radius:50%; background:#ff3b30; box-shadow:0 0 0 2px #fff; }
@@ -405,7 +407,7 @@
 
   <!-- GAME -->
   <div class="scr" id="scr-game" hidden>
-    <div class="gtop"><div class="gleft"><div class="pot" id="pot"></div><span class="watchpill" id="watchpill" hidden>WATCHING</span><button class="eyechip" id="eyechip" onclick="toggleSpec()" hidden aria-label="Spectators"><span id="eyeico"></span><b id="eyecount">0</b><i class="rdot" id="eyedot" hidden></i></button></div><div class="wl-chips" id="game-wallet"></div></div>
+    <div class="gtop"><div class="gleft"><div class="pot" id="pot"></div><button class="eyechip" id="sfxchip" onclick="sfxToggle()" aria-label="Game sounds"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="sw" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sx" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="watchpill" id="watchpill" hidden>WATCHING</span><button class="eyechip" id="eyechip" onclick="toggleSpec()" hidden aria-label="Spectators"><span id="eyeico"></span><b id="eyecount">0</b><i class="rdot" id="eyedot" hidden></i></button></div><div class="wl-chips" id="game-wallet"></div></div>
     <div class="gmid">
       <div class="prow" id="row-top"></div>
       <div class="bwrap"><div class="board" id="board"></div></div>
@@ -518,6 +520,8 @@
     return [7.5 + dy, 7.5 + dx];
   }
   function toast(t){ const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
+  function sfx(n){ try{ window.LudoSfx && LudoSfx.play(n); }catch(e){} }
+  function sfxToggle(){ try{ window.LudoSfx && LudoSfx.toggle(); }catch(e){} }
   function say(t){ /* status lines (Captured, Computer is playing, ...) are switched off on purpose */ }
   function goHome(){ location.href = 'home.html'; }
   function errText(e){ return (e && e.message) ? e.message.replace(/^.*?:\s*/, '') : 'Something went wrong. Try again.'; }
@@ -737,6 +741,7 @@
     }
     if(fresh && ev.type === 'move'){ await moveAnim(ev); }
     if(fresh && ev.type === 'out'){ say((st.players.find(p => p.seat === ev.seat) || {}).name + ' is out of the game'); }
+    if(st.status === 'playing' && !st.watching && st.turn_seat === st.my_seat && (!prev || prev.status !== 'playing' || prev.turn_seat !== st.my_seat)) sfx('your-turn');
     computeSel(st);
     syncTokens(st);
     renderPlayers(st);
@@ -1171,9 +1176,9 @@
   async function moveAnim(ev){
     const key = ev.seat + '-' + ev.token;
     const stepsTo = ev.to;
-    if(ev.from === -1){ disp[key] = 0; drawTokens(G || { players: [] }); await sleep(260); }
-    else { for(let p = ev.from + 1; p <= stepsTo; p++){ disp[key] = p; drawTokens(G); await sleep(150); } }
-    if((ev.captured || []).length){ say('Captured!'); await sleep(250); }
+    if(ev.from === -1){ disp[key] = 0; drawTokens(G || { players: [] }); sfx('token-out'); await sleep(260); }
+    else { for(let p = ev.from + 1; p <= stepsTo; p++){ disp[key] = p; drawTokens(G); sfx(p === 56 ? 'token-home' : 'token-move'); await sleep(150); } }
+    if((ev.captured || []).length){ say('Captured!'); sfx('kill'); await sleep(250); }
   }
   // ---------------------------------------------------------------- 3D dice
   // front face is the 6 when idle; each number has a turn that brings its face to the front
@@ -1196,14 +1201,14 @@
     try{ cube.animate([{ transform: (from && from !== 'none') ? from : to }, { transform: to }], { duration: 400, easing: 'cubic-bezier(.2,.8,.3,1)' }); }catch(e){}      // a smooth turn onto the number: no jump, no growing
   }
   async function rollAnim(seat, value, forfeit){
-    if(rolling[seat] !== true){ rolling[seat] = true; rollStart[seat] = Date.now(); paintDie(seat, 6, true); }      // somebody else's throw: start tumbling now
+    if(rolling[seat] !== true){ rolling[seat] = true; rollStart[seat] = Date.now(); paintDie(seat, 6, true); sfx('dice-roll'); }      // somebody else's throw: start tumbling now
     const spent = Date.now() - (rollStart[seat] || Date.now());
     await sleep(Math.max(150, 620 - spent));                                                                         // always tumble a little, even if the answer came fast
-    dieSettle(seat, value);
+    dieSettle(seat, value); sfx('dice-land');
     rolling[seat] = false; lastDice[seat] = value;
     await sleep(400);
     const six = value === 6 && !forfeit;
-    if(six) sixPop(seat);
+    if(six){ sixPop(seat); sfx('six'); }
     await sleep(six ? 560 : 120);
   }
   function sixPop(seat){          // advert-style celebration above the dice of whoever threw the 6, seen by everybody
@@ -1289,12 +1294,15 @@
     paintVoice();
   }
   function renderPot(st){ $('pot').innerHTML = st.practice ? 'Practice' : (Wallet.coinSvg + ' Pot ' + Wallet.short(st.pot)); }
+  let tickAt = 0;       // last seconds of MY turn: one tick each second
   setInterval(() => {
     const st = G; if(!st || st.status !== 'playing' || !st.deadline) return;
     const left = (Date.parse(st.deadline) - (Date.now() + offset)) / 1000;
     const span = (st.auto_mode || (st.players.find(p => p.seat === st.turn_seat) || {}).is_bot) ? 1.2 : 12;
     document.querySelectorAll('.ptimer i').forEach(i => i.style.width = '0');
     const bar = $('tm-' + st.turn_seat); if(bar) bar.style.width = Math.max(0, Math.min(100, left / 12 * 100)) + '%';
+    const sec = Math.ceil(left);
+    if(!st.watching && !st.auto_mode && st.turn_seat === st.my_seat && sec >= 1 && sec <= 4 && tickAt !== st.deadline + sec){ tickAt = st.deadline + sec; sfx('timer-tick'); }
     if(left < -0.15 && !ticking && !pumping){ ticking = true; rpc('ludo_tick', { p_game: gameId }).then(ingest).catch(() => {}).finally(() => { ticking = false; }); }
   }, 250);
 
@@ -1304,7 +1312,7 @@
     if(acting || pumping || queue.length || !G || G.status !== 'playing' || G.turn_seat !== G.my_seat || G.phase !== 'roll') return;
     if(rolling[G.my_seat]) return;                                  // a roll is already spinning: a second tap does nothing
     acting = true; selNum = null; selUser = false;
-    const seat = G.my_seat; rolling[seat] = true; rollStart[seat] = Date.now(); paintDie(seat, G.dice || 6, true);
+    const seat = G.my_seat; rolling[seat] = true; rollStart[seat] = Date.now(); paintDie(seat, G.dice || 6, true); sfx('dice-roll');
     try{ ingest(await rpc('ludo_roll', { p_game: gameId })); }
     catch(e){ if(!/not your turn/i.test(errText(e))) toast(errText(e)); rolling[seat] = false; if(G) renderPlayers(G); refresh(); }
     acting = false;
@@ -1353,6 +1361,7 @@
       $('ov-result').hidden = false; return;
     }
     const won = st.status === 'finished' && st.winner_seat === st.my_seat;
+    if(st.status === 'finished') sfx(won ? 'win' : 'lose');
     const myXp = (st.last_event && st.last_event.xp_by_seat && st.last_event.xp_by_seat[st.my_seat]) || 0;
     const w = st.players.find(p => p.seat === st.winner_seat);
     let h;
@@ -1383,6 +1392,7 @@
     <div class="wlf-btns"><button class="wlf-copy" onclick="copyWalletFull()">Copy</button><button class="wlf-close" onclick="closeWalletFull()">Close</button></div>
   </div>
 </div>
+<script src="ludo-sounds.js"></script>
 <script src="avatar-video.js"></script>
 </body>
 </html>
