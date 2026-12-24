@@ -6,9 +6,9 @@
 <title>Appeal for another account</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{ --ink:#16302a; --ink-soft:#5c7770; --line:#d6e4df; --card:#ffffff; --bg:#f4f8f6; --teal-deep:#05846a; --teal-soft:#d3f3e8; --red:#b1362f; }
+  :root{ --ink:#f8ecd0; --ink-soft:#c4ab78; --line:#4b3a20; --card:#2a2014; --bg:#1a1209; --teal-deep:#f0c24a; --teal-soft:#3a2b14; --red:#ff8a7a; color-scheme:dark; }
   *{ box-sizing:border-box; }
-  html,body{ margin:0; min-height:100%; background:var(--bg); font-family:'Inter',system-ui,sans-serif; color:var(--ink); }
+  html,body{ margin:0; min-height:100%; background:var(--bg) url(th-tile.webp) top left / 280px 280px repeat; font-family:'Inter',system-ui,sans-serif; color:var(--ink); }
   .wrap{ max-width:480px; margin:0 auto; padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
   .back{ display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin-left:-8px; background:none; border:none; border-radius:50%; padding:0; color:var(--ink); cursor:pointer; }
   h1{ font-family:'Fraunces',Georgia,serif; font-size:1.6rem; margin:10px 0 6px; }
@@ -16,35 +16,35 @@
   .card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
   label.t{ display:block; font-size:0.8rem; font-weight:600; color:var(--ink-soft); margin: 10px 0 6px; }
   input[type=text], textarea{
-    width:100%; border:1.5px solid var(--line); background:#fbfdfc; border-radius:12px; padding:12px; outline:none;
+    width:100%; border:1.5px solid var(--line); background:#1f160b; border-radius:12px; padding:12px; outline:none;
     font-family:inherit; font-size:0.95rem; color:var(--ink); -webkit-user-select:text; user-select:text;
   }
   textarea{ resize:none; line-height:1.4; }
-  input:focus, textarea:focus{ border-color:var(--teal-deep); background:#fff; }
+  input:focus, textarea:focus{ border-color:var(--teal-deep); background:#26190c; }
   .foot{ display:flex; justify-content:space-between; gap:10px; margin:6px 0 4px; font-size:0.78rem; min-height:18px; }
   .err{ color:var(--red); }
   .tp-count{ font-size:.74rem; font-weight:600; color:var(--ink-soft); }
   .tp-count.tp-full{ color:var(--red); }
   .hint{ font-size:0.78rem; color:var(--ink-soft); line-height:1.4; margin:0 0 8px; }
   .pic-row{ display:flex; align-items:center; gap:12px; margin: 4px 0 8px; }
-  .pic-btn{ flex:1; text-align:center; border:1.5px dashed var(--line); background:#fbfdfc; color:var(--teal-deep); border-radius:12px; padding:12px; font-weight:600; font-size:0.88rem; cursor:pointer; }
+  .pic-btn{ flex:1; text-align:center; border:1.5px dashed var(--line); background:#1f160b; color:var(--teal-deep); border-radius:12px; padding:12px; font-weight:600; font-size:0.88rem; cursor:pointer; }
   .pic-thumb{ width:56px; height:56px; border-radius:12px; object-fit:cover; border:1px solid var(--line); display:none; }
-  button.pic-x{ width:auto; padding:6px 10px; border:none; border-radius:10px; background:#f1f6f4; color:var(--ink-soft); font-size:0.78rem; font-family:inherit; cursor:pointer; display:none; }
-  button.primary{ width:100%; border:none; border-radius:12px; padding:14px; font-family:inherit; font-weight:600; font-size:0.95rem; cursor:pointer; background:var(--teal-deep); color:#fff; margin-top:6px; }
+  button.pic-x{ width:auto; padding:6px 10px; border:none; border-radius:10px; background:#3a2b14; color:var(--ink-soft); font-size:0.78rem; font-family:inherit; cursor:pointer; display:none; }
+  button.primary{ width:100%; border:none; border-radius:12px; padding:14px; font-family:inherit; font-weight:600; font-size:0.95rem; cursor:pointer; background:linear-gradient(180deg,#ffd978,#d9a021); color:#2a1602; box-shadow:0 2px 0 #8a5a08; margin-top:6px; }
   button.primary:disabled{ opacity:.6; }
   .ok{ padding:12px 14px; border-radius:12px; background:var(--teal-soft); color:var(--teal-deep); font-size:0.9rem; line-height:1.45; margin-bottom:14px; }
   h2{ font-size:1rem; margin:20px 0 8px; }
   .item{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:8px; font-size:0.88rem; }
   .item .top{ display:flex; justify-content:space-between; gap:8px; }
   .item .st{ font-weight:700; }
-  .st.pending{ color:#8a5a00; } .st.accepted{ color:var(--teal-deep); } .st.rejected{ color:var(--red); }
+  .st.pending{ color:#ffd978; } .st.accepted{ color:#7ee0a1; } .st.rejected{ color:var(--red); }
   .item .sm{ margin-top:4px; font-size:0.78rem; color:var(--ink-soft); overflow-wrap:anywhere; }
   .hidden{ display:none; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <button class="back" type="button" onclick="location.href='home.html'" aria-label="Back">
+  <button class="back" type="button" onclick="if(history.length>1){history.back();}else{location.href='home.html';}" aria-label="Back">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
   </button>
   <h1>Appeal for another account</h1>

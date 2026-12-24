@@ -233,6 +233,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
     else bump();
   }
   function ballHome(){
+    try{ sessionStorage.removeItem('fesgo-back-settings'); }catch(e){}   // two taps = real Home, not Settings
     if(room.visible){ trail = []; keepRoomTo('home.html'); return; }
     if(IS_HOME.test(curPath)){ bump(); return; }
     trail = []; goContent('home.html');

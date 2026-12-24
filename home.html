@@ -1017,14 +1017,14 @@
       <div class="you-card" onclick="Settings.openNotifications()"><span>Notifications</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="Settings.openPrivacy()"><span>Privacy</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="openBlockedModal()"><span>Blocked users</span><span class="arrow">›</span></div>
-      <div class="you-card" onclick="location.href='appeal.html'"><span>Appeal for another account</span><span class="arrow">›</span></div>
+      <div class="you-card" onclick="openFromSettings('appeal.html')"><span>Appeal for another account</span><span class="arrow">›</span></div>
       <div class="section-title" style="margin-top:18px;">App</div>
       <div class="you-card" onclick="toggleBall()"><span>Floating Back button</span><span class="arrow" id="ball-state">On</span></div>
       <div class="you-card" onclick="toggleMusic()"><span>App music</span><span class="arrow" id="music-state">On</span></div>
       <div class="section-title" style="margin-top:18px;">More</div>
-      <div class="you-card" onclick="location.href='terms.html'"><span>Terms &amp; Conditions</span><span class="arrow">›</span></div>
-      <div class="you-card" onclick="location.href='privacy.html'"><span>Privacy Policy</span><span class="arrow">›</span></div>
-      <div class="you-card" onclick="location.href='contact.html'"><span>Contact us</span><span class="arrow">›</span></div>
+      <div class="you-card" onclick="openFromSettings('terms.html')"><span>Terms &amp; Conditions</span><span class="arrow">›</span></div>
+      <div class="you-card" onclick="openFromSettings('privacy.html')"><span>Privacy Policy</span><span class="arrow">›</span></div>
+      <div class="you-card" onclick="openFromSettings('contact.html')"><span>Contact us</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="confirmLogout()" style="color:#b1362f;"><span>Log out</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="Settings.openDelete()" style="color:#b1362f;"><span>Delete account</span><span class="arrow">›</span></div>
     </div>
@@ -1539,6 +1539,8 @@
   function paintMusicRow(){ const el = document.getElementById('music-state'); if(el) el.textContent = musicIsOn() ? 'On' : 'Off'; }
   function toggleMusic(){ try{ window.parent.AppShell.setMusic(!musicIsOn()); }catch(e){} paintMusicRow(); }
   function openMenuPage(){ paintBallRow(); paintMusicRow(); paintLockRow(); document.getElementById('menu-page').classList.add('show'); }
+  // pages opened from Settings come back to Settings
+  function openFromSettings(url){ try{ sessionStorage.setItem('fesgo-back-settings','1'); }catch(e){} location.href = url; }
   function closeMenuPage(){ const m = document.getElementById('menu-page'); if(m) m.classList.remove('show'); }
 
   // bottom-nav effects: three small butterflies per tab (only visible on the open tab) + a tiny tap vibration
@@ -2677,6 +2679,7 @@
       try{
         const savedTab = sessionStorage.getItem('home-active-tab');
         showScreen(savedTab && savedTab !== 'settings' && document.getElementById('screen-' + savedTab) ? savedTab : 'game');
+        if(sessionStorage.getItem('fesgo-back-settings')){ sessionStorage.removeItem('fesgo-back-settings'); openMenuPage(); }
       }catch(err){}
     }catch(err){
       // Something above failed unexpectedly (a network hiccup, a bad response, ...): never show the placeholder markup,
