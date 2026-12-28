@@ -3,10 +3,38 @@
    ProfilePage.fill({ userId, isMe, level })  - call every time a profile is opened (after the name/avatar are set) */
 (function(root){
   'use strict';
+  var GAME_NAMES = { ludo: 'Ludo' };   // a new game only needs its name here
+  function rate(w, t){ return (t ? (w * 100 / t).toFixed(1) : '0.0') + '%'; }
+  function sum(rows, k){ return rows.reduce(function(n, r){ return n + Number(r[k] || 0); }, 0); }
+  function sumLine(rows){ return '<span>Total <b>' + sum(rows, 'total') + '</b></span><span>Win Rate <b>' + rate(sum(rows, 'wins'), sum(rows, 'total')) + '</b></span>'; }
+  function openGames(rows){
+    var body = Object.keys(GAME_NAMES).map(function(g){ var r = rows.filter(function(x){ return x.game === g; })[0] || {}, w = Number(r.wins || 0), t = Number(r.total || 0);
+      return '<tr><td>' + GAME_NAMES[g] + '</td><td>' + w + '/' + t + '</td><td>' + rate(w, t) + '</td></tr>'; }).join('');
+    var ov = document.createElement('div'); ov.className = 'mg-ov';
+    ov.innerHTML = '<div class="mg-box"><div class="mg-head"><h3>Game Win Rate</h3><button type="button" aria-label="Close">✕</button></div><div class="mg-sum">' + sumLine(rows) + '</div><table><tr><th></th><th>Wins</th><th>Win Rate</th></tr>' + body + '</table></div>';
+    ov.onclick = function(e){ if(e.target === ov || e.target.closest('.mg-head button')) ov.remove(); };
+    document.body.appendChild(ov);
+  }
+  // Total games + win rate of one person (practice games are not counted); tap for the table
+  async function gamesInto(box, uid){
+    var c = sb(); if(!c || !box || !uid) return;
+    box.setAttribute('data-uid', uid);
+    var rows = null;
+    try{ var res = await c.rpc('game_stats', { p_user: uid }); if(!res.error) rows = res.data || []; }catch(e){}
+    if(box.getAttribute('data-uid') !== String(uid)) return;      // another profile was opened meanwhile
+    box.innerHTML = '<div class="pp-tag"><span>Game</span></div><button type="button" class="mg-sum">' + (rows ? sumLine(rows) : '<span>Could not load</span><span>Try again</span>') + '</button>';
+    box.style.display = 'block';
+    box.querySelector('button').onclick = function(){ if(rows) openGames(rows); else gamesInto(box, uid); };
+  }
   function sb(){ return (typeof supabaseClient !== 'undefined') ? supabaseClient : null; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
   var css = document.createElement('style');
   css.textContent =
+    '.mg-sum{ display:flex; justify-content:space-between; width:100%; padding:8px 0; border:0; background:none; color:var(--ink,#f6e7bb); font:700 .9rem Inter,system-ui,sans-serif; } .mg-sum b{ color:#e0a91f; font-size:1.05rem; margin-left:6px; }' +
+    '.mg-ov{ position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; }' +
+    '.mg-box{ width:100%; max-width:380px; box-sizing:border-box; border-radius:16px; background:#1a1209; border:2px solid #e0b050; padding:12px 14px; color:#f6e7bb; } .mg-box .mg-sum{ color:#f6e7bb; } .mg-box .mg-sum b{ color:#ffd54a; }' +
+    '.mg-head{ display:flex; justify-content:space-between; align-items:center; } .mg-head h3{ margin:0; font-size:1.05rem; color:#f6e7bb; } .mg-head button{ border:0; background:none; color:#ffd54a; font-size:1.2rem; padding:6px; }' +
+    '.mg-box table{ width:100%; border-collapse:collapse; text-align:center; font-size:.9rem; } .mg-box th{ color:#c4ab78; font-size:.78rem; padding:8px 4px; border-bottom:1px solid #4b3a20; } .mg-box td{ color:#fff1cc; padding:11px 4px; border-bottom:1px solid #4b3a20; } .mg-box td:first-child{ text-align:left; font-weight:800; }' +
     '#profile-modal.pp-on .profile-modal-header{ position:absolute; top:0; left:0; right:0; z-index:5; padding:14px; }' +
     '#profile-modal.pp-on .profile-modal-header .icon-btn{ background:rgba(0,0,0,.45); color:#fff; }' +
     '#profile-modal.pp-on .profile-modal-body{ overflow-y:auto; justify-content:flex-start; padding:0 0 30px; -webkit-overflow-scrolling:touch; }' +
@@ -77,7 +105,9 @@
     close.onclick = function(){ menu.classList.remove('show'); };
     menu.onclick = function(e){ if(e.target === menu || (e.target.closest && e.target.closest('button') && e.target.closest('button') !== close && !e.target.closest('.pp-close'))) setTimeout(function(){ menu.classList.remove('show'); }, 0); };
     sync();
-    built = { menu: menu, modal: modal, cover: cover, cam: cover.querySelector('.pp-cam'), stats: stats, rooms: rooms, lvl: lvl };
+    var games = document.createElement('div'); games.className = 'pp-sec'; rooms.parentNode.insertBefore(games, rooms.nextSibling);
+    built = { menu: menu, modal: modal, cover: cover, cam: cover.querySelector('.pp-cam'), stats: stats, rooms: rooms, lvl: lvl, games: games };
+    
     return built;
   }
   function setCover(b, url){ b.cover.style.backgroundImage = url ? 'url("' + String(url).replace(/"/g, '%22') + '")' : ''; }
@@ -127,6 +157,7 @@
     var mine = ++token, uid = o.userId; b.menu.classList.remove('show');
     if(o.isMe) b.me = uid;
     setCover(b, null); b.stats.style.display = 'none'; b.rooms.style.display = 'none'; b.cam.style.display = o.isMe ? 'flex' : 'none';
+    b.games.style.display = 'none'; gamesInto(b.games, uid);
     if(o.level && typeof Levels !== 'undefined' && Levels.showFor) Levels.showFor(b.lvl, uid);
     var pr = await c.from('profiles').select('cover_url, supported_room_id').eq('id', uid).maybeSingle();
     if(mine !== token) return;
@@ -165,7 +196,7 @@
     var ns = await Promise.all([myRoom ? online(c, myRoom.id) : 0, supRoom ? online(c, supRoom.id) : 0]);
     paintRooms({ rooms: box, me: isMe ? uid : null, after: function(){ roomsInto(box, uid, isMe); } }, myRoom, supRoom, !!isMe, ns[0], ns[1]);
   }
-  function reset(){ var b = build(); if(!b) return; token++; b.menu.classList.remove('show'); setCover(b, null); b.stats.style.display = 'none'; b.rooms.style.display = 'none'; b.cam.style.display = 'none'; }
+  function reset(){ var b = build(); if(!b) return; token++; b.menu.classList.remove('show'); setCover(b, null); b.stats.style.display = 'none'; b.rooms.style.display = 'none'; b.cam.style.display = 'none'; b.games.style.display = 'none'; b.games.removeAttribute('data-uid'); }
   // my cover photo as the top banner of the You tab
   function paintYouCover(url){
     var el = document.querySelector('.you-cover'); if(!el) return;
@@ -196,5 +227,5 @@
     };
     inp.click();
   }
-  root.ProfilePage = { fill: fill, reset: reset, changeCover: changeCover, roomsInto: roomsInto, myCover: myCover, paintYouCover: paintYouCover };
+  root.ProfilePage = { fill: fill, reset: reset, changeCover: changeCover, roomsInto: roomsInto, gamesInto: gamesInto, myCover: myCover, paintYouCover: paintYouCover };
 })(window);

@@ -89,8 +89,10 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
       musicEl.volume = Math.max(0, Math.min(1, v + (d > 0 ? 0.02 : -0.03)));
     }, 60);
   }
+  var musicHold = {};      // voice messages: 'rec' and 'play' stop the music at once
   function applyMusic(){
     try{
+      if(musicHold.rec || musicHold.play){ clearInterval(musicFade); if(musicEl){ musicEl.pause(); musicEl.volume = 0; } return; }
       if(wantMusic() && musicUnlocked){
         if(!musicEl){ musicEl = new Audio('app-music.mp3'); musicEl.loop = true; musicEl.volume = 0; musicEl.preload = 'auto'; }
         if(musicEl.paused){ var p = musicEl.play(); if(p && p.catch) p.catch(function(){ musicUnlocked = false; }); }
@@ -198,6 +200,8 @@ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ na
   };
   AppShell.musicOn = musicOn;
   AppShell.setMusic = function(on){ try{ localStorage.setItem(LS_MUSIC, on ? 'on' : 'off'); }catch(e){} applyMusic(); };
+  AppShell.holdMusic = function(why, on){ musicHold[why] = !!on; applyMusic(); };
+  content.addEventListener('load', function(){ musicHold = {}; applyMusic(); });      // left the page in the middle of a message
   window.AppShell = AppShell;
 
   // ---- the floating Back ball (only inside the app) ----

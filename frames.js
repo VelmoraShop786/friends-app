@@ -18,8 +18,9 @@
    ========================================================================== */
 (function(root){
   'use strict';
-  var KEYS = ['classic', 'gold', 'aurora', 'royal', 'flame', 'legend', 'gold_wings', 'crown_wings'];
-  var IMG = { gold_wings: 1, crown_wings: 1 };     // frames that are a picture (frames/<key>_256.webp and _512.webp) instead of a code ring
+  var KEYS = ['galaxy', 'rose', 'ocean', 'gold_wings', 'crown_wings'];
+  var IMG = { galaxy: 1, rose: 1, ocean: 1, gold_wings: 1, crown_wings: 1 };     // every frame is a picture
+  var RING = { galaxy: 1.54, rose: 1.5, ocean: 1.6 };           // round frames: frame size / photo size (photo fills the hole)
   var STALE_MS = 5 * 60 * 1000;
 
   function sb(){ return (typeof supabaseClient !== 'undefined') ? supabaseClient : null; }   // top-level const in supabase-config.js
@@ -40,45 +41,6 @@
       '@keyframes frflicker{from{filter:brightness(.95) saturate(1)}to{filter:brightness(1.3) saturate(1.25)}}' +
       '@keyframes frpulse{from{opacity:.5}to{opacity:1}}' +
 
-      /* 1 Classic — emerald ring, glossy */
-      '.fr-classic::after{background:conic-gradient(from 210deg,#0b8f68,#46e8b4 18%,#0b8f68 38%,#8ff7d6 52%,#0b8f68 70%,#34d6a0 85%,#0b8f68)}' +
-      '.fr-classic::before{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 0 7px rgba(15,157,116,.6)}' +
-
-      /* 2 Golden Glory — polished gold with sparkles */
-      '.fr-gold::after{background:conic-gradient(from 0deg,#7a4b00,#ffd75e 14%,#a8700a 28%,#fff1a8 42%,#c28a14 58%,#ffe082 72%,#8c5a05 86%,#7a4b00)}' +
-      '.fr-gold::before{background:radial-gradient(circle at 50% 96.3%,#fff7c8 0 2.6%,#ffcf3f 3.6%,#b87a00 4.6%,transparent 5.4%),radial-gradient(circle at 90% 20%,rgba(255,255,255,.95) 0 1.5%,transparent 2.7%),radial-gradient(circle at 9% 72%,rgba(255,255,255,.9) 0 1.3%,transparent 2.5%);' +
-        'box-shadow:inset 0 0 0 1px rgba(255,226,122,.55),inset 0 0 9px rgba(255,200,60,.5)}' +
-      '.fr-live.fr-gold::after{animation:frspin 7s linear infinite}' +
-      '.fr-live.fr-gold::before{animation:frtwinkle 2.4s ease-in-out infinite}' +
-
-      /* 3 Aurora — flowing purple / cyan / pink light */
-      '.fr-aurora::after{background:conic-gradient(from 0deg,#7b3ff2,#2bd9ff,#46f0b8,#ff5fd2,#7b3ff2)}' +
-      '.fr-aurora::before{box-shadow:inset 0 0 10px rgba(120,200,255,.75),inset 0 0 0 1px rgba(255,255,255,.38)}' +
-      '.fr-live.fr-aurora::after{animation:frspin 3.6s linear infinite}' +
-
-      /* 4 Royal Gem — sapphire ring, gold trim, four jewels */
-      '.fr-royal::after{background:conic-gradient(from 45deg,#1b2f8f,#4f7dff 15%,#1b2f8f 30%,#d9b44a 38%,#1b2f8f 46%,#3a5be0 62%,#1b2f8f 78%,#d9b44a 86%,#1b2f8f)}' +
-      '.fr-royal::before{background:' +
-        'radial-gradient(circle at 50% 3.7%,#ffd0dc 0 1.3%,#ff3d6e 2.6%,#a50f3a 3.9%,transparent 4.7%),' +
-        'radial-gradient(circle at 96.3% 50%,#d8ecff 0 1.2%,#4aa8ff 2.4%,#1d5fb8 3.6%,transparent 4.4%),' +
-        'radial-gradient(circle at 50% 96.3%,#d8ecff 0 1.2%,#4aa8ff 2.4%,#1d5fb8 3.6%,transparent 4.4%),' +
-        'radial-gradient(circle at 3.7% 50%,#d8ecff 0 1.2%,#4aa8ff 2.4%,#1d5fb8 3.6%,transparent 4.4%);' +
-        'box-shadow:inset 0 0 0 1px rgba(255,226,122,.6),inset 0 0 9px rgba(70,110,255,.55)}' +
-      '.fr-live.fr-royal::after{animation:frspin 12s linear infinite}' +
-
-      /* 5 Phoenix — living fire */
-      '.fr-flame::after{background:conic-gradient(from 0deg,#ff3d00,#ff9d00 16%,#ffe14d 28%,#ff6a00 44%,#d81b00 60%,#ff9d00 76%,#ffe14d 88%,#ff3d00)}' +
-      '.fr-flame::before{background:radial-gradient(circle at 50% -4%,rgba(255,236,130,.95) 0 8%,rgba(255,140,0,.55) 22%,transparent 44%);box-shadow:inset 0 0 11px rgba(255,90,0,.7)}' +
-      '.fr-live.fr-flame::after{animation:frspin 5s linear infinite,frflicker 1.3s ease-in-out infinite alternate}' +
-      '.fr-live.fr-flame::before{animation:frpulse 1.3s ease-in-out infinite alternate}' +
-
-      /* 6 Legend — rainbow light with twinkling stars */
-      '.fr-legend::after{background:conic-gradient(from 0deg,#ff3b6b,#ffb300,#fff200,#35e06f,#27c4ff,#6a5cff,#d94bff,#ff3b6b)}' +
-      '.fr-legend::before{background:radial-gradient(circle at 50% 3.5%,#fff 0 1.8%,transparent 3%),radial-gradient(circle at 93.7% 34.1%,#fff 0 1.5%,transparent 2.7%),radial-gradient(circle at 79.9% 85.6%,#fff 0 1.7%,transparent 2.9%),radial-gradient(circle at 20.1% 85.6%,#fff 0 1.5%,transparent 2.7%),radial-gradient(circle at 6.3% 34.1%,#fff 0 1.7%,transparent 2.9%);' +
-        'box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),inset 0 0 11px rgba(255,255,255,.4)}' +
-      '.fr-live.fr-legend::after{animation:frspin 3s linear infinite}' +
-      '.fr-live.fr-legend::before{animation:frtwinkle 1.6s ease-in-out infinite}' +
-
       /* ---- picture frames (gold_wings, crown_wings): a painted frame that reaches outside the photo, with a shine that sweeps over it ---- */
       '@keyframes frsweep{0%{background-position:160% 0}55%,100%{background-position:-70% 0}}' +
       '@keyframes frglow{from{filter:drop-shadow(0 2px 4px rgba(0,0,0,.35)) drop-shadow(0 0 3px rgba(255,214,90,.35))}to{filter:drop-shadow(0 2px 4px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(255,214,90,.85))}}' +
@@ -88,6 +50,15 @@
       '.fr.fr-i.fr-live::after{animation:frglow 2.4s ease-in-out infinite alternate}' +
       '.fr-gold_wings{--fr-img:url(/gold_wings_256.webp);--fr-body:url(/gold_wings_body.webp);--fr-wl:url(/gold_wings_wl.webp);--fr-wr:url(/gold_wings_wr.webp);--fr-oy:77.7%;--fl-sx:1.025;--fl-sy:1.045;--fl-r:1.6deg}.fr-gold_wings.fr-live{--fr-img:url(/gold_wings_512.webp)}' +
       '.fr-crown_wings{--fr-img:url(/crown_wings_256.webp);--fr-body:url(/crown_wings_body.webp);--fr-wl:url(/crown_wings_wl.webp);--fr-wr:url(/crown_wings_wr.webp);--fr-oy:65.4%;--fl-sx:1.035;--fl-sy:1.07;--fl-r:2.5deg}.fr-crown_wings.fr-live{--fr-img:url(/crown_wings_512.webp)}' +
+      '.fr-galaxy{--fr-img:url(/frame_galaxy_256.webp);--fr-body:url(/frame_galaxy_256.webp)}.fr-galaxy.fr-live{--fr-img:url(/frame_galaxy_512.webp);--fr-body:url(/frame_galaxy_512.webp)}' +
+      '.fr-rose{--fr-img:url(/frame_rose_256.webp);--fr-body:url(/frame_rose_256.webp)}.fr-rose.fr-live{--fr-img:url(/frame_rose_512.webp);--fr-body:url(/frame_rose_512.webp)}' +
+      '.fr-ocean{--fr-img:url(/frame_ocean_256.webp);--fr-body:url(/frame_ocean_256.webp)}.fr-ocean.fr-live{--fr-img:url(/frame_ocean_512.webp);--fr-body:url(/frame_ocean_512.webp)}' +
+      /* round frames: rising bubbles (ocean) and fluttering butterflies (rose); stars and glints use .fr-t */
+      '@keyframes frbub{0%{opacity:0;transform:translateY(0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-420%) scale(1)}}' +
+      '.fr-sp i.fr-b{width:5.5%;height:5.5%;margin:-2.75% 0 0 -2.75%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,rgba(170,225,255,.55) 40%,rgba(90,180,255,.85) 62%,rgba(90,180,255,0) 72%);opacity:0;animation:frbub 2.8s ease-in infinite;animation-delay:var(--d,0s)}' +
+      '@keyframes frfly{0%,100%{transform:none}25%{transform:scale(.99,1.09) rotate(-6deg)}50%{transform:scale(1.1,1.04)}75%{transform:scale(.99,1.09) rotate(6deg)}}' +
+      '.fr-sp i.fr-f{inset:0;background:var(--fr-body) center/100% 100% no-repeat;animation:frfly 1.6s ease-in-out infinite;animation-delay:var(--d,0s)}' +
+      '.fr-i.fr-sm>.fr-sp i.fr-b{display:none}' +
       /* the two wings are their own layers (made by splitting the picture): they open and close like a bird, hinged where the wing meets the ring */
       '@keyframes frflapl{0%,100%{transform:none}34%{transform:scale(var(--fl-sx),var(--fl-sy)) rotate(calc(var(--fl-r) * -1))}68%{transform:none}}' +
       '@keyframes frflapr{0%,100%{transform:none}34%{transform:scale(var(--fl-sx),var(--fl-sy)) rotate(var(--fl-r))}68%{transform:none}}' +
@@ -146,28 +117,36 @@
   var channel = null;
 
   function entry(uid){ return cache[uid]; }
-  function eff(e){ if(!e) return null; if(e.k && e.x && Date.parse(e.x) <= Date.now()) return 'classic'; return e.k; }
+  function eff(e){ if(!e) return null; if(e.k && e.x && Date.parse(e.x) <= Date.now()) return 'galaxy'; return e.k; }
   function keyOf(uid){ return eff(cache[uid]); }
 
   // ember positions (percent of the frame box) around the wings + glints on the jewels, per picture frame
   var SPARKS = {
     crown_wings: { e: [[13,30],[19,46],[9,50],[16,22]], t: [[50.2,13.7],[50,79]] },
-    gold_wings:  { e: [[14,36],[19,52],[12,24],[22,14]], t: [[50.3,7.4],[49.8,83]] }
+    gold_wings:  { e: [[14,36],[19,52],[12,24],[22,14]], t: [[50.3,7.4],[49.8,83]] },
+    galaxy: { t: [[21,13],[33,10],[14,34],[85,26],[10,43],[83,55],[13,67],[66,80]] },
+    ocean:  { t: [[18,27],[81,37],[84,54],[31,82],[48,86]], b: [[12,50],[8,70],[90,45],[88,68],[25,20],[78,22]] },
+    rose:   { t: [[18,28],[89,36],[35,88],[74,89]], f: [[80,14,13],[10.5,46,11],[25,80,11]] }
   };
   function ensureKids(el, key){
     var have = el.getAttribute('data-fr-kids');
-    var ok = have === key && el.querySelector(':scope > .fr-wl') && el.querySelector(':scope > .fr-wr') && el.querySelector(':scope > .fr-sp');
+    var ok = have === key && el.querySelector(':scope > .fr-sp') && (RING[key] || (el.querySelector(':scope > .fr-wl') && el.querySelector(':scope > .fr-wr')));
     if(ok) return;
     removeKids(el);
     var cfg = SPARKS[key]; if(!cfg) return;
-    var h = '<span class="fr-wl"></span><span class="fr-wr"></span><span class="fr-sp">';
-    for(var i = 0; i < cfg.e.length; i++){
-      var p = cfg.e[i];
+    var h = (RING[key] ? '' : '<span class="fr-wl"></span><span class="fr-wr"></span>') + '<span class="fr-sp">';
+    (cfg.e || []).forEach(function(p, i){
       h += '<i class="fr-e" style="left:' + p[0] + '%;top:' + p[1] + '%;--dx:-170%;--d:' + (i * 0.7).toFixed(1) + 's"></i>';
       h += '<i class="fr-e" style="left:' + (100 - p[0]) + '%;top:' + p[1] + '%;--dx:170%;--d:' + (i * 0.7 + 0.35).toFixed(2) + 's"></i>';
-    }
+    });
+    (cfg.f || []).forEach(function(p, i){     // a copy of the picture, cut to one butterfly, that flutters
+      h += '<i class="fr-f" style="clip-path:circle(' + p[2] + '% at ' + p[0] + '% ' + p[1] + '%);transform-origin:' + p[0] + '% ' + p[1] + '%;--d:' + (i * 0.45).toFixed(2) + 's"></i>';
+    });
+    (cfg.b || []).forEach(function(p, i){
+      h += '<i class="fr-b" style="left:' + p[0] + '%;top:' + p[1] + '%;--d:' + (i * 0.47).toFixed(2) + 's"></i>';
+    });
     for(var j = 0; j < cfg.t.length; j++){
-      h += '<i class="fr-t" style="left:' + cfg.t[j][0] + '%;top:' + cfg.t[j][1] + '%;--d:' + (j * 1.1).toFixed(1) + 's"></i>';
+      h += '<i class="fr-t" style="left:' + cfg.t[j][0] + '%;top:' + cfg.t[j][1] + '%;--d:' + (j * (RING[key] ? 0.4 : 1.1)).toFixed(1) + 's"></i>';
     }
     h += '</span>';
     el.insertAdjacentHTML('beforeend', h);
@@ -206,7 +185,7 @@
     el.classList.toggle('fr-i', isImg);
     if(isImg){
       var w = el.offsetWidth || 44;
-      el.style.setProperty('--fr-s', w >= 96 ? '1.9' : (w >= 56 ? '1.7' : '1.5'));
+      el.style.setProperty('--fr-s', RING[key] ? String(RING[key]) : (w >= 96 ? '1.9' : (w >= 56 ? '1.7' : '1.5')));
       if(!el.hasAttribute('data-fr-ov')){ el.setAttribute('data-fr-ov', el.style.overflow || '-'); }
       el.style.overflow = 'visible';
       el.classList.toggle('fr-sm', w < 56);
@@ -319,7 +298,7 @@
     picker = { back: back, pane: back.querySelector('.frp-pane'), tab: opts.startTab || 'photo', data: null, sel: null };
     back.addEventListener('click', function(e){ if(e.target === back) closePicker(); });      // tap outside closes it
     back.querySelector('.frp-x').addEventListener('click', closePicker);
-    if(window.SwipeTabs) window.SwipeTabs.group({ root: back, level: 2, count: 2, idx: function(){ return picker && picker.tab === 'frame' ? 1 : 0; }, set: function(i){ if(picker){ picker.tab = i ? 'frame' : 'photo'; render(); } } });
+    if(window.SwipeTabs) window.SwipeTabs.group({ root: back, level: 2, count: 2, idx: function(){ return picker && picker.tab === 'frame' ? 1 : 0; }, set: function(i){ if(picker){ picker.tab = i ? 'frame' : 'photo'; render(); } }, pane: function(){ return picker && picker.pane; } });
     back.querySelectorAll('.frp-tab').forEach(function(b){ b.addEventListener('click', function(){ picker.tab = b.getAttribute('data-t'); render(); }); });
     document.addEventListener('keydown', onKey);
 

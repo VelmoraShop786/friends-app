@@ -45,17 +45,17 @@
     var st = document.createElement('style');
     st.textContent =
       /* card + bar (always visible) */
-      '.lv-card{ width:100%; max-width:340px; box-sizing:border-box; background:var(--card,#fff); border:1px solid var(--line,#e3d3a0); border-radius:14px; padding:10px 14px; margin-bottom:12px; }' +
-      '.lv-row{ display:flex; align-items:center; gap:0; min-height:48px; }' +
-      '.lv-label{ font-weight:700; font-size:0.95rem; color:var(--ink,#4a3208); flex:none; width:56px; }' +
-      '.lv-shield{ position:relative; flex:none; width:44px; height:48px; padding:0; border:0; background:none; cursor:default; z-index:2; margin-right:-16px; -webkit-tap-highlight-color:transparent; }' +
+      '.lv-card{ width:100%; max-width:340px; box-sizing:border-box; background:var(--card,#fff); border:1px solid var(--line,#e3d3a0); border-radius:12px; padding:4px 12px; margin-bottom:10px; }' +
+      '.lv-row{ display:flex; align-items:center; gap:0; min-height:32px; }' +
+      '.lv-label{ font-weight:700; font-size:0.82rem; color:var(--ink,#4a3208); flex:none; width:48px; }' +
+      '.lv-shield{ position:relative; flex:none; width:28px; height:31px; padding:0; border:0; background:none; cursor:default; z-index:2; margin-right:-10px; -webkit-tap-highlight-color:transparent; }' +
       '.lv-shield.lv-tap{ cursor:pointer; }' +
       '.lv-shield.lv-tap:active{ transform:scale(.94); }' +
       '.lv-shield svg{ width:100%; height:100%; display:block; filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }' +
-      '.lv-shield b{ position:absolute; left:0; right:0; top:50%; transform:translateY(-52%); text-align:center; color:#fff3c4; font:800 15px/1 Inter,system-ui,sans-serif; text-shadow:0 1px 2px rgba(0,0,0,.75); pointer-events:none; }' +
-      '.lv-bar{ position:relative; flex:1; height:26px; border-radius:13px; background:linear-gradient(180deg,#3b2a0c,#241705); border:1px solid #c8932a; box-sizing:border-box; overflow:hidden; box-shadow:inset 0 2px 4px rgba(0,0,0,.45); }' +
-      '.lv-fill{ position:absolute; left:0; top:0; bottom:0; width:0; border-radius:13px; background:linear-gradient(180deg,#fff0a6 0%,#f2c744 45%,#c8932a 100%); box-shadow:0 0 8px rgba(255,214,90,.55); transition:width .5s ease; }' +
-      '.lv-text{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding-left:14px; color:#fffaf0; font:700 13.5px/1 Inter,system-ui,sans-serif; text-shadow:0 1px 2px rgba(40,22,0,.95),0 0 4px rgba(40,22,0,.7); letter-spacing:.3px; }' +
+      '.lv-shield b{ position:absolute; left:0; right:0; top:50%; transform:translateY(-52%); text-align:center; color:#fff3c4; font:800 11px/1 Inter,system-ui,sans-serif; text-shadow:0 1px 2px rgba(0,0,0,.75); pointer-events:none; }' +
+      '.lv-bar{ position:relative; flex:1; height:16px; border-radius:8px; background:linear-gradient(180deg,#3b2a0c,#241705); border:1px solid #c8932a; box-sizing:border-box; overflow:hidden; box-shadow:inset 0 2px 4px rgba(0,0,0,.45); }' +
+      '.lv-fill{ position:absolute; left:0; top:0; bottom:0; width:0; border-radius:8px; background:linear-gradient(180deg,#fff0a6 0%,#f2c744 45%,#c8932a 100%); box-shadow:0 0 8px rgba(255,214,90,.55); transition:width .5s ease; }' +
+      '.lv-text{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding-left:8px; color:#fffaf0; font:700 11px/1 Inter,system-ui,sans-serif; text-shadow:0 1px 2px rgba(40,22,0,.95),0 0 4px rgba(40,22,0,.7); letter-spacing:.3px; }' +
       /* About Level page */
       '.lvab-back{ position:fixed; inset:0; z-index:2000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; }' +
       '.lvab{ width:100%; max-width:420px; max-height:84vh; display:flex; flex-direction:column; border-radius:26px; background:linear-gradient(180deg,#ffe27a,#c8932a); padding:0 8px 8px; box-shadow:0 10px 30px rgba(0,0,0,.5); }' +
@@ -111,7 +111,7 @@
         if(!info) return;
         ctl.info = info;
         num.textContent = String(info.level);
-        num.style.fontSize = String(info.level).length >= 3 ? '11px' : '15px';      // level 100 has three digits
+        num.style.fontSize = String(info.level).length >= 3 ? '9px' : '11px';      // level 100 has three digits
         txt.textContent = format(info);
         fill.style.width = percent(info) + '%';
       }

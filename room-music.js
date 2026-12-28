@@ -32,7 +32,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#rm-fab{ display:none; position:absolute; right:12px; bottom:128px; z-index:9; width:46px; height:46px; border-radius:50%; border:0; padding:0; cursor:pointer; background:rgba(20,14,6,.82); align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,.4); }' +
+    '#rm-fab{ display:none; position:absolute; right:12px; bottom:74px; z-index:9; width:46px; height:46px; border-radius:50%; border:0; padding:0; cursor:pointer; background:rgba(20,14,6,.82); align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,.4); }' +
     '#rm-fab.spin svg{ animation:rmspin 3s linear infinite; } @keyframes rmspin{ to{ transform:rotate(360deg); } }' +
     '#rm-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:90; transform:translateY(110%); transition:transform .25s ease; background:#1a1208; color:#f6e7bb; border-radius:22px 22px 0 0; padding:18px 20px calc(22px + env(safe-area-inset-bottom,0px)); box-shadow:0 -10px 30px rgba(0,0,0,.5); font-family:Inter,system-ui,sans-serif; }' +
     '#rm-sheet.show{ transform:none; }' +
@@ -241,7 +241,7 @@
       if(s.id === curId && audio){ toggle(); drawList(); return; }
       await playRec(s); closeLib(); openSheet();
     };
-    if(root.SwipeTabs) root.SwipeTabs.group({ root: lib, level: 2, count: 2, idx: function(){ return tab === 'fav' ? 1 : 0; }, set: function(i){ tab = i ? 'fav' : 'local'; drawList(); } });
+    if(root.SwipeTabs) root.SwipeTabs.group({ root: lib, level: 2, count: 2, idx: function(){ return tab === 'fav' ? 1 : 0; }, set: function(i){ tab = i ? 'fav' : 'local'; drawList(); }, pane: function(){ return lib.querySelector('#rl-list'); } });
     // keep in step with the voice seat: no seat or a new voice connection -> stop / re-send
     setInterval(function(){
       var seated = !!cfg.seated();

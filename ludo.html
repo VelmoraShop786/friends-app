@@ -178,7 +178,9 @@
   .bchip{ width:34px; height:34px; border-radius:10px; border:2px solid #e0b050; background:linear-gradient(145deg,#3a3a42,#0c0c10); color:#ffe08a; font:800 1.1rem 'Inter',sans-serif; cursor:pointer; animation:chipin .25s ease-out; }
   .bchip.sel{ transform:translateY(-3px); box-shadow:0 0 0 3px rgba(255,214,120,.85), 0 0 12px rgba(255,200,80,.8); }
   .bchip.dim{ opacity:.35; cursor:default; }
-  .bchip.ro{ cursor:default; width:28px; height:28px; font-size:.95rem; }
+  #numpick{ position:fixed; z-index:60; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; max-width:240px; padding:7px; border-radius:14px; background:#1a1209; border:2px solid #e0b050; box-shadow:0 6px 18px rgba(0,0,0,.6); width:max-content; }
+  #numpick .bchip{ width:40px; height:40px; flex:none; }
+  .bchip.ro{ display:inline-flex; align-items:center; justify-content:center; cursor:default; width:28px; height:28px; font-size:.95rem; }
   .rl{ font-size:.72rem; font-weight:700; margin-left:4px; padding:3px 8px; border-radius:999px; background:rgba(255,214,120,.25); }
   @keyframes chipin{ from{ transform:scale(.3); opacity:0; } to{ transform:scale(1); opacity:1; } }
 
@@ -251,6 +253,16 @@
 
   /* ---- spectators: the eye, the sheet on top, the two chats ---- */
   .gleft{ display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap; }
+  .gtop{ position:relative; }
+  .gright{ display:flex; align-items:center; gap:6px; flex:none; }
+  #gsetbtn{ padding:0; border:0; background:none; width:32px; height:32px; cursor:pointer; }
+  #gsetbtn img{ display:block; width:30px; height:30px; pointer-events:none; }
+  #gmenu{ position:absolute; z-index:55; right:10px; top:calc(100% + 4px); min-width:180px; padding:6px; border-radius:14px; background:#1a1209; border:2px solid #e0b050; box-shadow:0 8px 22px rgba(0,0,0,.6); }
+  #gmenu[hidden]{ display:none; }
+  #gmenu button{ display:flex; align-items:center; gap:8px; width:100%; padding:12px 10px; border:0; background:none; color:#fff1cc; font:700 .9rem 'Inter',sans-serif; cursor:pointer; text-align:left; }
+  #sfxchip b{ margin-left:auto; color:#7ee0a1; } #sfxchip b::after{ content:'On'; }
+  #sfxchip.off b{ color:#ff8a7a; } #sfxchip.off b::after{ content:'Off'; }
+  #gmenu #leavebtn{ color:#ff8a7a; border-top:1px solid #4b3a20; }
   #sfxchip .sx, #sfxchip.off .sw{ display:none; }
   #sfxchip.off .sx{ display:inline; }
   .eyechip{ position:relative; display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:linear-gradient(180deg,#7a63ff,#3b27c9); color:#fff; font:800 .8rem 'Inter',sans-serif; cursor:pointer; box-shadow:0 3px 8px rgba(59,39,201,.45), inset 0 1.5px 0 rgba(255,255,255,.45); }
@@ -407,7 +419,7 @@
 
   <!-- GAME -->
   <div class="scr" id="scr-game" hidden>
-    <div class="gtop"><div class="gleft"><div class="pot" id="pot"></div><button class="eyechip" id="sfxchip" onclick="sfxToggle()" aria-label="Game sounds"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="sw" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sx" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="watchpill" id="watchpill" hidden>WATCHING</span><button class="eyechip" id="eyechip" onclick="toggleSpec()" hidden aria-label="Spectators"><span id="eyeico"></span><b id="eyecount">0</b><i class="rdot" id="eyedot" hidden></i></button></div><div class="wl-chips" id="game-wallet"></div></div>
+    <div class="gtop"><div class="gleft"><div class="pot" id="pot"></div><span class="watchpill" id="watchpill" hidden>WATCHING</span><button class="eyechip" id="eyechip" onclick="toggleSpec()" hidden aria-label="Spectators"><span id="eyeico"></span><b id="eyecount">0</b><i class="rdot" id="eyedot" hidden></i></button></div><div class="gright"><div class="wl-chips" id="game-wallet"></div><button type="button" id="gsetbtn" onclick="toggleGameMenu()" aria-label="Game settings"><img src="settings-icon.png" alt="" width="30" height="30"></button></div><div id="gmenu" hidden><button type="button" id="sfxchip" onclick="sfxToggle()"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="sw" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="sx" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Game sound</span><b></b></button><button type="button" id="leavebtn" onclick="closeGameMenu(); askLeave()">Leave game</button></div></div>
     <div class="gmid">
       <div class="prow" id="row-top"></div>
       <div class="bwrap"><div class="board" id="board"></div></div>
@@ -419,7 +431,7 @@
       <div class="gc-msgs" id="gc-msgs"></div>
       <div class="gc-row" id="gc-row"><input type="text" id="gc-input" placeholder="Message the players..." maxlength="200" autocomplete="off"><button type="button" onclick="sendChat('game')" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21.5 12 3.4 3.6l-.1 6.5 12.9 1.9-12.9 1.9z"/></svg></button></div>
     </div>
-    <div class="gbot"><button class="vmic" id="vmic" onclick="toggleMyMic()" hidden aria-label="Mic on or off"><svg class="mon" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg><svg class="moff" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 11h-2a5 5 0 0 1-.6 2.4l1.5 1.5A7 7 0 0 0 19 11zM3.3 2.3 2 3.6l6.9 6.9V12a3 3 0 0 0 4.4 2.6l1.5 1.5a5 5 0 0 1-7.8-4.1H5a7 7 0 0 0 6 6.9V21h2v-2.1a7 7 0 0 0 2.6-.9l4.8 4.8 1.3-1.3zM15 6v4.2l-6-6A3 3 0 0 1 15 6z"/></svg></button><button class="leave" id="leavebtn" onclick="askLeave()">Leave game</button></div>
+    <div class="gbot"><button class="vmic" id="vmic" onclick="toggleMyMic()" hidden aria-label="Mic on or off"><svg class="mon" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg><svg class="moff" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19 11h-2a5 5 0 0 1-.6 2.4l1.5 1.5A7 7 0 0 0 19 11zM3.3 2.3 2 3.6l6.9 6.9V12a3 3 0 0 0 4.4 2.6l1.5 1.5a5 5 0 0 1-7.8-4.1H5a7 7 0 0 0 6 6.9V21h2v-2.1a7 7 0 0 0 2.6-.9l4.8 4.8 1.3-1.3zM15 6v4.2l-6-6A3 3 0 0 1 15 6z"/></svg></button></div>
   </div>
 
   <div class="ov" id="ov-result" hidden><div class="dlg" id="dlg-result"></div></div>
@@ -743,6 +755,7 @@
     if(fresh && ev.type === 'out'){ say((st.players.find(p => p.seat === ev.seat) || {}).name + ' is out of the game'); }
     if(st.status === 'playing' && !st.watching && st.turn_seat === st.my_seat && (!prev || prev.status !== 'playing' || prev.turn_seat !== st.my_seat)) sfx('your-turn');
     computeSel(st);
+    paintTheme(st);
     syncTokens(st);
     renderPlayers(st);
     renderBank(st);
@@ -908,6 +921,19 @@
     if(polling) clearInterval(polling); polling = null;
     try{ if(chan) supabaseClient.removeChannel(chan); }catch(e){} chan = null;
     if(history.length > 1) history.back(); else goHome();
+  }
+  // Game theme: a player sees his own ticked theme; a spectator sees the theme of the player he follows
+  let themeFor = null;
+  async function paintTheme(st){
+    const seat = st.watching ? st.follow_seat : st.my_seat;
+    const who = (st.players.find(p => p.seat === seat) || {}).user_id || null;
+    if(who === themeFor) return;
+    themeFor = who;
+    let id = null;
+    try{ if(who) id = (await rpc('theme_of', { p_user: who })).game || null; }catch(e){ themeFor = null; }
+    if(who !== themeFor && themeFor !== null) return;
+    const el = $('scr-game');
+    el.style.background = id ? "url('" + id.replace(/_/g, '-') + ".webp') center / 100% 100% no-repeat" : '';
   }
   async function spectate(id, follow){
     let st;
@@ -1237,16 +1263,11 @@
   }
 
   // ---------------------------------------------------------------- stored numbers (bank)
-  function legalTokens(st){       // tokens that glow: the ones the chosen number can move, or all that any stored number can move
-    const m = st.legal_map || {};
-    if(selNum) return m[selNum] || [];
-    const set = new Set(); Object.values(m).forEach(a => a.forEach(i => set.add(i))); return [...set];
+  function legalTokens(st){       // tokens that glow: all that any stored number can move
+    const set = new Set(); Object.values(st.legal_map || {}).forEach(a => a.forEach(i => set.add(i))); return [...set];
   }
-  function computeSel(st){
-    const m = st.legal_map || {}, keys = Object.keys(m);
-    if(!(st.status === 'playing' && st.turn_seat === st.my_seat) || !keys.length){ selNum = null; selUser = false; return; }
-    if(selNum && (!m[selNum] || !selUser)) selNum = null;       // a number I did not pick myself is chosen again every time
-    if(!selNum && keys.length === 1) selNum = +keys[0];
+  function computeSel(st){        // the game moved on (move, time out): an open number box is closed
+    if(pickOn && (st.version !== pickOn.version || st.status !== 'playing' || st.turn_seat !== st.my_seat)) closePick();
   }
   function renderBank(st){           // the name line of each player: his name, or (during his turn) his stored numbers
     const playing = st.status === 'playing', m = st.legal_map || {};
@@ -1255,14 +1276,10 @@
       const mine = p.seat === st.my_seat, turn = playing && st.turn_seat === p.seat;
       const bank = turn ? (st.bank || []) : [];
       if(!bank.length){ el.innerHTML = '<span class="pname">' + esc(p.is_bot ? 'Bot' : p.name) + (mine ? ' (you)' : '') + '</span>'; return; }
-      const chips = bank.map(n => '<button class="bchip ' + (mine ? '' : 'ro ') + (mine && selNum === n ? 'sel ' : '') + (m[n] ? '' : 'dim') + '"' + (mine && m[n] ? ' onclick="pickNum(' + n + ')"' : '') + '>' + n + '</button>').join('');
+      const chips = bank.map(n => '<span class="bchip ro ' + (m[n] || !mine ? '' : 'dim') + '">' + n + '</span>').join('');   // only shows them; they are chosen on the token
       const rl = st.rolls_left > 0 ? '<span class="rl">Throws: <b>' + st.rolls_left + '</b></span>' : '';
       el.innerHTML = chips + rl;
     });
-  }
-  function pickNum(n){
-    if(!G || G.status !== 'playing' || G.turn_seat !== G.my_seat || !((G.legal_map || {})[n])) return;
-    selNum = n; selUser = true; renderBank(G); syncTokens(G); say(statusLine(G));
   }
 
   // ---------------------------------------------------------------- players, timer, dice
@@ -1311,24 +1328,42 @@
   async function rollMine(){
     if(acting || pumping || queue.length || !G || G.status !== 'playing' || G.turn_seat !== G.my_seat || G.phase !== 'roll') return;
     if(rolling[G.my_seat]) return;                                  // a roll is already spinning: a second tap does nothing
-    acting = true; selNum = null; selUser = false;
+    acting = true; closePick();
     const seat = G.my_seat; rolling[seat] = true; rollStart[seat] = Date.now(); paintDie(seat, G.dice || 6, true); sfx('dice-roll');
     try{ ingest(await rpc('ludo_roll', { p_game: gameId })); }
     catch(e){ if(!/not your turn/i.test(errText(e))) toast(errText(e)); rolling[seat] = false; if(G) renderPlayers(G); refresh(); }
     acting = false;
   }
-  async function tapToken(seat, idx){
-    if(acting || !G || seat !== G.my_seat || G.turn_seat !== seat) return;
+  let pickOn = null;                                  // the number box that is open: { idx, version }
+  function closePick(){ const el = $('numpick'); if(el) el.remove(); pickOn = null; }
+  function openPick(seat, idx, bank, ok){
+    closePick();
+    const tok = $('tok-' + seat + '-' + idx); if(!tok) return;
+    const box = document.createElement('div'); box.id = 'numpick';
+    bank.forEach(n => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+      b.className = 'bchip' + (ok.includes(n) ? '' : ' dim'); b.disabled = !ok.includes(n);
+      b.onclick = () => { closePick(); moveToken(idx, n); };
+      box.appendChild(b);
+    });
+    document.body.appendChild(box); pickOn = { idx: idx, version: G.version };
+    const r = tok.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+    box.style.top = (r.top - h - 8 > 6 ? r.top - h - 8 : r.bottom + 8) + 'px';      // above the token; below it only if there is no room
+  }
+  document.addEventListener('pointerdown', e => { if(pickOn && !e.target.closest('#numpick, .tok')) closePick(); });
+  function tapToken(seat, idx){
+    if(acting || !G || G.status !== 'playing' || seat !== G.my_seat || G.turn_seat !== seat) return;
     const m = G.legal_map || {};
-    let n = selNum;
-    if(!n){
-      const c = Object.keys(m).filter(k => m[k].includes(idx));
-      if(c.length === 1) n = +c[0];
-      else if(c.length > 1){ toast('Pick a number first'); return; }
-    }
-    if(!n || !(m[n] || []).includes(idx)) return;
+    const ok = Object.keys(m).filter(k => m[k].includes(idx)).map(Number);     // numbers that can move this token
+    if(!ok.length){ closePick(); return; }
+    if(ok.length === 1){ closePick(); moveToken(idx, ok[0]); return; }          // nothing to choose: move at once
+    openPick(seat, idx, G.bank || ok, ok);
+  }
+  async function moveToken(idx, n){
+    if(acting || !G || G.status !== 'playing' || G.turn_seat !== G.my_seat || !((G.legal_map || {})[n] || []).includes(idx)) return;
     acting = true;
-    try{ ingest(await rpc('ludo_move', { p_game: gameId, p_token: idx, p_num: n })); selNum = null; selUser = false; }catch(e){ toast(errText(e)); refresh(); }
+    try{ ingest(await rpc('ludo_move', { p_game: gameId, p_token: idx, p_num: n })); }catch(e){ toast(errText(e)); refresh(); }
     acting = false;
   }
   function maybeAuto(st){       // no throws left, only one number and only one token can move: move it for the player
@@ -1337,6 +1372,9 @@
     const key = st.id + ':' + st.version; if(autoKey === key) return; autoKey = key;
     setTimeout(() => { if(G && G.version === st.version) tapToken(st.my_seat, m[keys[0]][0]); }, 650);
   }
+  function closeGameMenu(){ $('gmenu').hidden = true; }
+  function toggleGameMenu(){ $('gmenu').hidden = !$('gmenu').hidden; }
+  document.addEventListener('pointerdown', e => { if(!e.target.closest('#gmenu, #gsetbtn')) closeGameMenu(); });
   function askLeave(){
     if(G && G.watching){ leaveWatch(); return; }
     $('leave-txt').textContent = G && !G.practice && G.bet > 0 ? 'You will lose your bet of ' + Wallet.short(G.bet) + ' coins.' : 'This practice game will end.';

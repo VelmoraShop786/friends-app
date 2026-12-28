@@ -15,6 +15,8 @@
   var BUCKET = 'voice-messages', MAX_SECS = 180, MIN_SECS = 1, SLIDE = 70;
   var cfg = null, holding = false, startX = 0, rec = null, busy = false, cancelled = false;
   var urlCache = {}, cur = null;
+  // App music stops while a voice message is recorded or played (the music lives in the shell, app.html)
+  function hold(why, on){ try{ root.parent.AppShell.holdMusic(why, on); }catch(e){} }
   function sb(){ return (typeof supabaseClient !== 'undefined') ? supabaseClient : null; }
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
@@ -70,13 +72,14 @@
     if(!to) return;
     holding = true; cancelled = false; startX = e.clientX;
     try{ cfg.mic.setPointerCapture(e.pointerId); }catch(err){}
+    hold('rec', true);
     var stream;
     try{ stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch(err){ holding = false; toast('Allow the microphone to record a voice message'); return; }
-    if(!holding){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }     // let go before the microphone was ready
+    catch(err){ holding = false; hold('rec', false); toast('Allow the microphone to record a voice message'); return; }
+    if(!holding){ stream.getTracks().forEach(function(t){ t.stop(); }); hold('rec', false); return; }     // let go before the microphone was ready
     var mime = pickMime(), mr;
     try{ mr = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream); }
-    catch(err){ stream.getTracks().forEach(function(t){ t.stop(); }); holding = false; toast('Could not start recording'); return; }
+    catch(err){ stream.getTracks().forEach(function(t){ t.stop(); }); holding = false; hold('rec', false); toast('Could not start recording'); return; }
     var chunks = [];       // kept in a local so the last piece (which arrives after stop) is never lost
     rec = { stream: stream, mr: mr, chunks: chunks, t0: Date.now(), mime: mime || mr.mimeType || 'audio/webm', timer: setInterval(tick, 250), to: to };
     mr.ondataavailable = function(ev){ if(ev.data && ev.data.size) chunks.push(ev.data); };
@@ -101,6 +104,7 @@
     var secs = Math.round((Date.now() - r.t0) / 1000);
     r.mr.onstop = function(){
       r.stream.getTracks().forEach(function(t){ t.stop(); });
+      hold('rec', false);
       if(!send){ setUi('idle'); sync(); return; }
       if(secs < MIN_SECS){ setUi('idle'); sync(); toast('Hold the mic button and speak'); return; }
       upload(new Blob(r.chunks, { type: r.mime }), r.mime, secs, r.to);
@@ -169,17 +173,18 @@
     release(cur); cur = null;
     var secs = +box.dataset.secs || 0;
     btn.classList.add('load');
+    hold('play', true);
     var url;
-    try{ url = await signed(box.dataset.path); }catch(err){ btn.classList.remove('load'); toast('Could not load the voice message'); return; }
+    try{ url = await signed(box.dataset.path); }catch(err){ btn.classList.remove('load'); hold('play', false); toast('Could not load the voice message'); return; }
     var audio = new Audio(url); audio.preload = 'auto';
     var c = { audio: audio, box: box, btn: btn, secs: secs };
     cur = c;
-    audio.addEventListener('playing', function(){ btn.classList.remove('load'); btn.classList.add('on'); });
-    audio.addEventListener('pause', function(){ btn.classList.remove('on'); });
+    audio.addEventListener('playing', function(){ hold('play', true); btn.classList.remove('load'); btn.classList.add('on'); });
+    audio.addEventListener('pause', function(){ if(!cur || cur === c) hold('play', false); btn.classList.remove('on'); });
     audio.addEventListener('timeupdate', function(){ paint(box, audio.currentTime, secs); });
-    audio.addEventListener('ended', function(){ btn.classList.remove('on'); paint(box, 0, secs); if(cur === c) cur = null; });
-    audio.addEventListener('error', function(){ btn.classList.remove('on', 'load'); toast('Could not play the voice message'); if(cur === c) cur = null; });
-    audio.play().catch(function(){ btn.classList.remove('load'); toast('Could not play the voice message'); });
+    audio.addEventListener('ended', function(){ hold('play', false); btn.classList.remove('on'); paint(box, 0, secs); if(cur === c) cur = null; });
+    audio.addEventListener('error', function(){ hold('play', false); btn.classList.remove('on', 'load'); toast('Could not play the voice message'); if(cur === c) cur = null; });
+    audio.play().catch(function(){ hold('play', false); btn.classList.remove('load'); toast('Could not play the voice message'); });
   }
   function seek(ev, bar){
     var box = bar.closest('.vmsg');

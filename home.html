@@ -122,6 +122,10 @@
   .sh-price{ display:inline-flex; align-items:center; gap:5px; font-weight:800; color:var(--ink); font-size:.9rem; }
   .sh-btn{ flex:none; border:0; border-radius:12px; padding:10px 16px; font:800 .9rem Inter,system-ui,sans-serif; color:#2a1602; background:linear-gradient(180deg,#ffd978,#d9a021); box-shadow:0 2px 0 #8a5a08; cursor:pointer; }
   .sh-btn:disabled{ opacity:.5; box-shadow:none; }
+  .sh-head{ margin:16px 0 8px; font-size:.95rem; color:var(--ink); }
+  .sh-thumb{ flex:none; width:58px; height:80px; border-radius:10px; object-fit:cover; }
+  .sh-tick{ flex:none; width:42px; height:42px; border-radius:50%; border:2px solid #8a6a2a; background:none; color:transparent; font-size:1.3rem; font-weight:800; cursor:pointer; }
+  .sh-tick.on{ background:#2fae5a; border-color:#7ee0a1; color:#fff; }
   .sh-owned{ flex:none; padding:8px 12px; border-radius:12px; font-weight:800; font-size:.8rem; background:rgba(224,162,27,.2); color:#b8800f; }
   #you-pills{ margin: 10px 0 0; }
   #you-bio{ margin: 10px 0 0; }
@@ -732,6 +736,10 @@
     font-family:'Inter', sans-serif; font-weight:600; font-size:0.85rem;
     padding: 9px 16px; border-radius:10px; cursor:pointer;
   }
+  .mw-row{ display:flex; flex-wrap:wrap; gap:8px 26px; padding:4px 0 8px; }
+  .mw-item{ display:flex; align-items:center; gap:6px; padding:4px 0; border:0; background:none; color:#f6e7bb; font:600 .85rem 'Inter',sans-serif; cursor:pointer; }
+  .mw-item svg{ width:22px; height:22px; }
+  .mw-item b{ font-size:1rem; color:#fff1cc; }
 </style>
 <link rel="stylesheet" href="pro.css">
   <link rel="stylesheet" href="theme.css">
@@ -804,7 +812,8 @@
     <div class="pf-bio" id="you-bio" style="display:none;"></div>
     <div class="you-extras-gap"></div>
     <div id="my-level"></div>
-    <div class="wl-card" id="you-wallet" style="display:none;"></div>
+    <div class="pp-sec" id="you-wallet" style="display:none; max-width:none;"></div>
+    <div class="pp-sec" id="my-games" style="max-width:none;"></div>
     <div class="you-card" id="owner-panel-link" style="display:none;" onclick="showScreen('owner')"><span>👑 Owner Panel</span><span class="arrow">›</span></div>
     <div class="pp-sec" id="my-rooms" style="max-width:none;"></div>
     <div class="gf-sec" id="my-gifts" style="display:none; margin:12px auto 0;"></div>
@@ -1011,16 +1020,16 @@
       <span class="ep-title">Settings</span>
     </div>
     <div class="ep-body">
-      <div class="section-title">Account</div>
-      <div class="you-card" onclick="Settings.openPassword()"><span>Change password</span><span class="arrow">›</span></div>
+      <div class="section-title">App</div>
+      <div class="you-card lk-row" onclick="toggleMusic()"><span>App music</span><span class="lk-switch on" id="music-state"><i></i></span></div>
+      <div class="you-card lk-row" onclick="toggleBall()"><span>Floating Back button</span><span class="lk-switch on" id="ball-state"><i></i></span></div>
+      <div class="section-title" style="margin-top:18px;">Account</div>
       <div class="you-card" onclick="openLockPage()"><span>Account Lock</span><span class="arrow" id="lock-state">›</span></div>
+      <div class="you-card" onclick="Settings.openPassword()"><span>Change password</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="Settings.openNotifications()"><span>Notifications</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="Settings.openPrivacy()"><span>Privacy</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="openBlockedModal()"><span>Blocked users</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="openFromSettings('appeal.html')"><span>Appeal for another account</span><span class="arrow">›</span></div>
-      <div class="section-title" style="margin-top:18px;">App</div>
-      <div class="you-card" onclick="toggleBall()"><span>Floating Back button</span><span class="arrow" id="ball-state">On</span></div>
-      <div class="you-card" onclick="toggleMusic()"><span>App music</span><span class="arrow" id="music-state">On</span></div>
       <div class="section-title" style="margin-top:18px;">More</div>
       <div class="you-card" onclick="openFromSettings('terms.html')"><span>Terms &amp; Conditions</span><span class="arrow">›</span></div>
       <div class="you-card" onclick="openFromSettings('privacy.html')"><span>Privacy Policy</span><span class="arrow">›</span></div>
@@ -1453,7 +1462,7 @@
     let items = [], owned = [], w = null;
     try{
       const [a, b, c] = await Promise.all([
-        supabaseClient.from('shop_items').select('id,name,description,currency,price,sort').order('sort', { ascending: true }),
+        supabaseClient.from('shop_items').select('id,name,description,currency,price,sort,kind').order('sort', { ascending: true }),
         supabaseClient.rpc('my_shop_items'),
         supabaseClient.rpc('get_wallet')
       ]);
@@ -1461,12 +1470,33 @@
     }catch(e){}
     if(w) bal.innerHTML = shGem() + shFmt(w.diamonds);
     if(!items.length){ box.innerHTML = '<p class="lk-note">The Shop is not open yet. Please try again later.</p>'; return; }
-    box.innerHTML = items.map(it => {
-      const has = owned.indexOf(it.id) >= 0;
-      return '<div class="sh-item"><div class="sh-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3a2200" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div>' +
-             '<div class="sh-tx"><b>' + lkEsc(it.name) + '</b><small>' + lkEsc(it.description || '') + '</small><span class="sh-price">' + shGem() + shFmt(it.price) + '</span></div>' +
-             (has ? '<span class="sh-owned">Owned</span>' : '<button class="sh-btn" onclick="buyShopItem(\'' + lkEsc(it.id) + '\')">Buy</button>') + '</div>';
-    }).join('');
+    let mine = {};
+    try{ const r = await supabaseClient.rpc('theme_of', { p_user: currentUser.id }); if(r && !r.error) mine = r.data || {}; }catch(e){}
+    const card = (it, art, right) => '<div class="sh-item">' + art + '<div class="sh-tx"><b>' + lkEsc(it.name) + '</b><small>' + lkEsc(it.description || '') + '</small>' +
+      (it.price ? '<span class="sh-price">' + shGem() + shFmt(it.price) + '</span>' : '<span class="sh-price">Free</span>') + '</div>' + right + '</div>';
+    const icon = '<div class="sh-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3a2200" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div>';
+    const buy = it => '<button class="sh-btn" onclick="buyShopItem(\'' + lkEsc(it.id) + '\')">Buy</button>';
+    const themes = (kind, title) => '<h3 class="sh-head">' + title + '</h3>' +
+      [{ id:'', name:'Classic', description:'Free for everyone', price:0 }].concat(items.filter(i => i.kind === kind)).map(it => {
+        const has = !it.id || owned.indexOf(it.id) >= 0, on = (mine[kind] || '') === it.id;
+        const art = it.id ? '<img class="sh-thumb" alt="" src="' + lkEsc(it.id.replace(/_/g, '-')) + '.webp">' : icon;
+        const tick = '<button type="button" class="sh-tick' + (on ? ' on' : '') + '" aria-label="Use this theme" aria-pressed="' + on + '" onclick="useTheme(\'' + kind + '\',\'' + lkEsc(it.id) + '\')">✓</button>';
+        return card(it, art, has ? tick : buy(it));
+      }).join('');
+    box.innerHTML = items.filter(i => !i.kind).map(it => card(it, icon, owned.indexOf(it.id) >= 0 ? '<span class="sh-owned">Owned</span>' : buy(it))).join('')
+      + themes('game', 'Game Themes') + themes('room', 'Room Themes');
+  }
+  function tellRoomTheme(){          // people who are in my room now re-read my theme
+    try{
+      const ch = supabaseClient.channel('theme-' + currentUser.id);
+      ch.subscribe(async status => { if(status !== 'SUBSCRIBED') return; try{ await ch.send({ type: 'broadcast', event: 'theme', payload: {} }); }catch(e){} setTimeout(() => supabaseClient.removeChannel(ch), 1000); });
+    }catch(e){}
+  }
+  async function useTheme(kind, id){
+    const r = await supabaseClient.rpc('set_theme', { p_kind: kind, p_item: id || null });
+    if(r && r.error){ alert(r.error.message); return; }
+    if(kind === 'room') tellRoomTheme();
+    await renderShop();
   }
   async function openShopPage(itemId){ shopFocus = itemId || null; document.getElementById('shop-page').classList.add('show'); await renderShop(); }
   window.openShopPage = openShopPage;
@@ -1533,10 +1563,10 @@
   }
 
   function ballIsOn(){ try{ return window.parent.AppShell.ballOn(); }catch(e){ return true; } }
-  function paintBallRow(){ const el = document.getElementById('ball-state'); if(el) el.textContent = ballIsOn() ? 'On' : 'Off'; }
+  function paintBallRow(){ const el = document.getElementById('ball-state'); if(el) el.classList.toggle('on', !!ballIsOn()); }
   function toggleBall(){ try{ window.parent.AppShell.setBall(!ballIsOn()); }catch(e){} paintBallRow(); }
   function musicIsOn(){ try{ return window.parent.AppShell.musicOn(); }catch(e){ return true; } }
-  function paintMusicRow(){ const el = document.getElementById('music-state'); if(el) el.textContent = musicIsOn() ? 'On' : 'Off'; }
+  function paintMusicRow(){ const el = document.getElementById('music-state'); if(el) el.classList.toggle('on', !!musicIsOn()); }
   function toggleMusic(){ try{ window.parent.AppShell.setMusic(!musicIsOn()); }catch(e){} paintMusicRow(); }
   function openMenuPage(){ paintBallRow(); paintMusicRow(); paintLockRow(); document.getElementById('menu-page').classList.add('show'); }
   // pages opened from Settings come back to Settings
@@ -1574,7 +1604,7 @@
     try{ sessionStorage.setItem('home-active-tab', name); }catch(err){}   // remembered only while the app stays open: a fresh open / login always lands on Game
     if(name === 'chat' && typeof refreshChatScreen === 'function') refreshChatScreen();   // fresh Recently list + live counts
     if(name === 'owner' && typeof loadReports === 'function') loadReports();
-    if(name === 'you' && typeof currentUser !== 'undefined' && currentUser){ try{ Gifts.renderProfile(document.getElementById('my-gifts'), currentUser.id); ProfilePage.roomsInto(document.getElementById('my-rooms'), currentUser.id, true); }catch(err){} }   // new gifts since last time
+    if(name === 'you' && typeof currentUser !== 'undefined' && currentUser){ try{ paintGames(); }catch(e){} try{ Gifts.renderProfile(document.getElementById('my-gifts'), currentUser.id); ProfilePage.roomsInto(document.getElementById('my-rooms'), currentUser.id, true); }catch(err){} }   // new gifts since last time
   }
 
   async function confirmLogout(){
@@ -1660,10 +1690,10 @@
     // search results: Users | Rooms
     const sr = $('search-result-users') && $('search-result-users').parentElement;
     if(sr) SwipeTabs.group({ root: sr, level: 2, count: 2,
-      idx: () => $('search-result-users').style.display === 'none' ? 1 : 0, set: i => showSearchResultTab(i ? 'rooms' : 'users') });
+      idx: () => $('search-result-users').style.display === 'none' ? 1 : 0, set: i => showSearchResultTab(i ? 'rooms' : 'users'), pane: () => $($('search-result-users').style.display === 'none' ? 'search-result-rooms' : 'search-result-users') });
     // owner panel reports: Open | Resolved | Appeals | Suspended
     const RT = ['open', 'resolved', 'appeals', 'suspended'], rt = $('rp-tab-open') && $('rp-tab-open').closest('.screen, .profile-modal');
-    if(rt) SwipeTabs.group({ root: rt, level: 1, count: RT.length, idx: () => RT.indexOf(reportTab), set: i => showReportTab(RT[i]) });
+    if(rt) SwipeTabs.group({ root: rt, level: 1, count: RT.length, idx: () => RT.indexOf(reportTab), set: i => showReportTab(RT[i]), pane: () => $('rp-list') });
    }catch(err){ console.warn('swipe tabs:', err); }
   })();
 
@@ -1731,12 +1761,14 @@
     const y = document.getElementById('you-wallet');
     if(y){
       y.style.display = '';
-      y.innerHTML = '<div class="wl-card-title">My wallet</div><div class="wl-card-row">'
-        + '<div class="wl-tile coin" onclick="openWalletFull(\'coins\')"><svg class="wl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>' + Wallet.coinSvg + '<div><b>' + Wallet.short(w.coins) + '</b><span>Coins</span></div></div>'
-        + '<div class="wl-tile gem" onclick="openWalletFull(\'diamonds\')"><svg class="wl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>' + Wallet.gemSvg + '<div><b>' + Wallet.short(w.diamonds) + '</b><span>Diamonds</span></div></div></div>';
+      const item = (kind, icon, name, val) => '<button type="button" class="mw-item" onclick="openWalletFull(\'' + kind + '\')">' + icon + '<span>' + name + '</span><b>' + Wallet.short(val) + '</b></button>';
+      y.innerHTML = '<div class="pp-tag"><span>My Wallet</span></div><div class="mw-row">' + item('coins', Wallet.coinSvg, 'Coins', w.coins) + item('diamonds', Wallet.gemSvg, 'Diamonds', w.diamonds) + '</div>';
     }
   }
   if(window.Wallet) Wallet.onChange(paintWallet);
+
+  // Game section on the You tab (drawn by profile-page.js, same as on other profiles)
+  function paintGames(){ if(window.ProfilePage && currentUser) ProfilePage.gamesInto(document.getElementById('my-games'), currentUser.id); }
 
   // tap a wallet tile: the full number in a clean card, with a Copy button
   let wlfDigits = '';
@@ -2665,6 +2697,7 @@
       document.querySelectorAll('.you-avatar, .nav-avatar').forEach(el => el.setAttribute('data-fr', currentUser.id));   // my frame
       try{ ProfileExtras.setMe(currentUser.id); Settings.sync(); }catch(err){}      // my own details are never hidden from me; my notification choices apply on this phone
       try{ Levels.startMine(currentUser.id, Levels.mount(document.getElementById('my-level'), { about: true })); }catch(err){}
+      try{ paintGames(); }catch(err){}
       try{ ProfilePage.myCover(currentUser.id); }catch(err){}                                           // my cover photo on top of the You tab
       try{ ProfilePage.roomsInto(document.getElementById('my-rooms'), currentUser.id, true); }catch(err){}   // Voice Room (My Room / Supported Room), above my gifts
       try{ Gifts.renderProfile(document.getElementById('my-gifts'), currentUser.id); }catch(err){}   // my gifts, right under my level

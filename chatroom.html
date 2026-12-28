@@ -122,11 +122,12 @@ html, body{ overscroll-behavior-y: contain; }
   }
   .room-title{
     font-weight:700; font-size:0.85rem; line-height:1.2;
-    max-width: 140px;
-    overflow-x: auto;
+    max-width: 112px;
+    overflow: hidden;
     white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
   }
+  .room-title > span{ display:inline-block; }
+  .messages > .announce-box{ margin:0 8px 0 0; flex-shrink:0; }
   .room-title::-webkit-scrollbar{ display:none; }
   .room-id{ font-size:0.66rem; opacity:0.75; line-height:1.2; }
   .room-members-line{
@@ -573,7 +574,7 @@ html, body{ overscroll-behavior-y: contain; }
 
   /* ---------- Messages icon (only while something is unread) + its sheet ---------- */
   .msg-fab{
-    display:none; position:absolute; right:12px; bottom:74px; z-index:9;
+    display:none; position:absolute; right:12px; bottom:128px; z-index:9;   /* always the TOP icon of this column; other icons go below it */
     width:46px; height:46px; border-radius:50%; border:none; padding:0; cursor:pointer;
     background: var(--teal-deep); color:#fff; align-items:center; justify-content:center;
     box-shadow: 0 4px 14px rgba(0,0,0,0.35);
@@ -2199,6 +2200,42 @@ html, body{ overscroll-behavior-y: contain; }
     document.getElementById('announce-edit-btn').style.display = owner ? 'flex' : 'none';
     box.classList.toggle('show', !!text || owner);
   }
+  // Room theme: the one the room's owner ticked in the Shop, seen by everybody in the room
+  async function applyRoomTheme(){
+    try{
+      const r = await supabaseClient.rpc('theme_of', { p_user: roomOwnerId });
+      const id = r && r.data && r.data.room, el = document.querySelector('.phone');
+      if(!r || r.error || !el) return;
+      el.style.background = !id ? '' : "linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url('" + id.replace(/_/g, '-') + ".webp') center / 100% 100% no-repeat";
+    }catch(e){}
+  }
+  // The owner ticks another theme: everybody in the room changes at once. The 30 s check is for a missed signal.
+  let themeChan = null;
+  function watchRoomTheme(){
+    if(themeChan || !roomOwnerId) return;
+    themeChan = supabaseClient.channel('theme-' + roomOwnerId).on('broadcast', { event: 'theme' }, () => applyRoomTheme());
+    themeChan.subscribe();
+    setInterval(applyRoomTheme, 30000);
+  }
+  // A long room name moves to the left by itself until all of it has passed, then starts again from the first word
+  function runTitle(){
+    try{
+      const box = document.getElementById('room-title-display'), name = box.textContent;
+      const inner = document.createElement('span'); inner.textContent = name;
+      box.textContent = ''; box.appendChild(inner);
+      const w = inner.offsetWidth;
+      if(w <= box.clientWidth + 1 || !inner.animate) return;
+      const move = w / 35 * 1000, wait = 1500, all = move + wait;      // 35 px a second, after a short stop
+      inner.animate([{ transform:'translateX(0)', offset:0 }, { transform:'translateX(0)', offset:wait / all }, { transform:'translateX(-' + w + 'px)', offset:1 }], { duration:all, iterations:Infinity });
+    }catch(e){}
+  }
+  // The announcement is the first thing inside the message list, so it scrolls away with the chat
+  (function(){
+    const list = document.getElementById('messages'), note = document.getElementById('room-announce');
+    if(!list || !note) return;
+    const keep = () => { if(list.firstElementChild !== note){ const y = list.scrollTop; list.prepend(note); if(y > 0) list.scrollTop = y + note.offsetHeight + 12; } };
+    keep(); new MutationObserver(keep).observe(list, { childList:true });
+  })();
   function applyBanner(room){
     const welcome = document.getElementById('room-banner');
     if(welcome) welcome.textContent = DEFAULT_BANNER;
@@ -2213,7 +2250,7 @@ html, body{ overscroll-behavior-y: contain; }
     const themeUrl = room?.theme_url || (room && !room.is_official ? defaultRoomThemeUrl : null);
     if(themeUrl) applyThemeBackground(themeUrl);
     else if(room) document.querySelector('.phone').style.background = '';
-    if(room?.name) document.getElementById('room-title-display').textContent = room.name;
+    if(room?.name) { document.getElementById('room-title-display').textContent = room.name; runTitle(); }
     if(room?.id) document.getElementById('room-id-display').textContent = 'ID: ' + room.id;
     refreshRoomProfile();
   }
@@ -2228,6 +2265,8 @@ html, body{ overscroll-behavior-y: contain; }
     const { data: room } = await supabaseClient.from('rooms').select('*').eq('id',ROOM_ID).single();
     applyRoomInfoToUI(room);
     roomOwnerId = room ? room.owner_id : null;
+    applyRoomTheme();
+    watchRoomTheme();
     canCustomizeRoom = !!(room && room.owner_id === currentUser.id);
     isOfficialRoom = !!(room && room.is_official);
     refreshInfoMenu();
@@ -2349,6 +2388,7 @@ html, body{ overscroll-behavior-y: contain; }
     btn.disabled = false;
     if(error || !rows || !rows.length){ showToast('Could not save the room name.'); return; }
     document.getElementById('room-title-display').textContent = name;
+    runTitle();
     refreshRoomProfile();
     if(lastRoom){
       lastRoom.name = name;
@@ -4090,9 +4130,10 @@ html, body{ overscroll-behavior-y: contain; }
   // swipe left / right between tabs (see swipe-tabs.js)
   try{ if(window.SwipeTabs){
   SwipeTabs.group({ root: document.getElementById('room-profile-modal'), level: 2, count: 2,
-    idx: () => document.getElementById('rptab-members').classList.contains('on') ? 1 : 0, set: i => rpTab(i ? 'members' : 'profile') });
+    idx: () => document.getElementById('rptab-members').classList.contains('on') ? 1 : 0, set: i => rpTab(i ? 'members' : 'profile'),
+    pane: () => document.getElementById(document.getElementById('rptab-members').classList.contains('on') ? 'rp-pane-members' : 'rp-pane-profile') });
   SwipeTabs.group({ root: document.getElementById('emoji-back'), level: 2, count: 2,
-    idx: () => emojiTabNow === 2 ? 1 : 0, set: i => emojiTab(i + 1) });
+    idx: () => emojiTabNow === 2 ? 1 : 0, set: i => emojiTab(i + 1), pane: () => document.getElementById('emoji-grid') });
   } }catch(err){ console.warn('swipe tabs:', err); }
 </script>
 </body>
