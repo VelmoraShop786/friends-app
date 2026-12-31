@@ -20,7 +20,7 @@
   'use strict';
   var KEYS = ['galaxy', 'rose', 'ocean', 'gold_wings', 'crown_wings'];
   var IMG = { galaxy: 1, rose: 1, ocean: 1, gold_wings: 1, crown_wings: 1 };     // every frame is a picture
-  var RING = { galaxy: 1.54, rose: 1.5, ocean: 1.6 };           // round frames: frame size / photo size (photo fills the hole)
+  var RING = { galaxy: 1.384, rose: 1.368, ocean: 1.529 };           // round frames: frame size / photo size (photo fills the hole)
   var STALE_MS = 5 * 60 * 1000;
 
   function sb(){ return (typeof supabaseClient !== 'undefined') ? supabaseClient : null; }   // top-level const in supabase-config.js
@@ -124,9 +124,9 @@
   var SPARKS = {
     crown_wings: { e: [[13,30],[19,46],[9,50],[16,22]], t: [[50.2,13.7],[50,79]] },
     gold_wings:  { e: [[14,36],[19,52],[12,24],[22,14]], t: [[50.3,7.4],[49.8,83]] },
-    galaxy: { t: [[21,13],[33,10],[14,34],[85,26],[10,43],[83,55],[13,67],[66,80]] },
-    ocean:  { t: [[18,27],[81,37],[84,54],[31,82],[48,86]], b: [[12,50],[8,70],[90,45],[88,68],[25,20],[78,22]] },
-    rose:   { t: [[18,28],[89,36],[35,88],[74,89]], f: [[80,14,13],[10.5,46,11],[25,80,11]] }
+    galaxy: { t: [[21.8,16.3], [34.2,13.2], [14.6,38.0], [87.8,29.7], [10.5,47.3], [85.8,59.6], [13.6,72.0], [68.2,85.4]] },
+    ocean:  { t: [[17.4,24.3], [84.1,34.9], [87.2,52.9], [31.2,82.5], [49.2,86.7]], b: [[11.1,48.6], [6.9,69.8], [93.6,43.4], [91.5,67.7], [24.8,16.9], [80.9,19.0]] },
+    rose:   { t: [[17.7,28.9], [90.8,37.2], [35.2,90.8], [75.4,91.8]], f: [[81.6,14.5,13.4], [9.9,47.5,11.3], [24.9,82.5,11.3]] }
   };
   function ensureKids(el, key){
     var have = el.getAttribute('data-fr-kids');

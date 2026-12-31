@@ -127,6 +127,18 @@ html, body{ overscroll-behavior-y: contain; }
     white-space: nowrap;
   }
   .room-title > span{ display:inline-block; }
+  #thp{ position:fixed; inset:0; z-index:9000; background:#1a1209; color:#f8ecd0; display:flex; flex-direction:column; }
+  .thp-top{ display:flex; justify-content:space-between; align-items:center; padding:14px 16px; font-size:1.1rem; }
+  .thp-top button, .thp-close{ border:0; background:rgba(0,0,0,.45); color:#fff; width:38px; height:38px; border-radius:50%; font-size:1.1rem; }
+  .thp-grid{ flex:1; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:0 14px 20px; align-content:start; }
+  .thp-card{ display:flex; flex-direction:column; gap:8px; text-align:center; padding:8px; border-radius:14px; background:#2a2014; border:2px solid #4b3a20; }
+  .thp-card.on{ border-color:#2fae5a; }
+  .thp-pic{ width:100%; aspect-ratio:9/16; border:0; border-radius:10px; background:#3a2b14 center / cover; color:#f8ecd0; font-weight:700; }
+  .thp-act{ border:0; border-radius:10px; padding:10px 6px; font-weight:800; background:linear-gradient(180deg,#ffd978,#d9a021); color:#2a1602; }
+  .thp-act:disabled{ background:#2fae5a; color:#fff; }
+  .thp-view{ position:fixed; inset:0; z-index:9001; background:#000 center / contain no-repeat; }
+  .thp-view .thp-close{ position:absolute; top:14px; right:14px; }
+  .thp-view .thp-act{ position:absolute; left:20%; right:20%; bottom:24px; }
   .messages > .announce-box{ margin:0 8px 0 0; flex-shrink:0; }
   .room-title::-webkit-scrollbar{ display:none; }
   .room-id{ font-size:0.66rem; opacity:0.75; line-height:1.2; }
@@ -2145,18 +2157,63 @@ html, body{ overscroll-behavior-y: contain; }
     document.getElementById('room-pic-input').click();
   }
 
+  // Room theme (owner): every theme with a big picture; buy, then use it on this room straight away
   function tryChangeRoomTheme(){
     toggleInfoMenu(false);
-    if(!canCustomizeRoom){
-      showToast('Only the room owner can change the room theme.');
-      return;
-    }
-    if(!isOfficialRoom){
-      // User rooms show the default theme; changing it becomes a purchase later.
-      showToast('Changing the room theme will be a paid option — coming soon.');
-      return;
-    }
-    document.getElementById('theme-pic-input').click();
+    if(!canCustomizeRoom){ showToast('Only the room owner can change the room theme.'); return; }
+    openThemePicker();
+  }
+  async function openThemePicker(){
+    let ov = document.getElementById('thp');
+    if(!ov){ ov = document.createElement('div'); ov.id = 'thp'; document.body.appendChild(ov); ov.innerHTML = '<div class="thp-top"><b>Room Themes</b><button type="button" id="thp-x">✕</button></div><div class="thp-grid" id="thp-grid">Loading…</div>'; ov.querySelector('#thp-x').onclick = () => ov.remove(); }
+    const grid = ov.querySelector('#thp-grid');
+    try{
+      const [list, own, cur] = await Promise.all([
+        supabaseClient.from('shop_items').select('id,name,price').eq('kind', 'room').order('sort'),
+        supabaseClient.rpc('my_shop_items'), supabaseClient.rpc('theme_of', { p_user: currentUser.id })]);
+      if(list.error || own.error || cur.error) throw 1;
+      const owned = own.data || [], on = (cur.data && cur.data.room) || '';
+      grid.textContent = '';
+      [{ id:'', name:'Classic', price:0 }].concat(list.data || []).forEach(it => {
+        const has = !it.id || owned.indexOf(it.id) >= 0, img = it.id ? it.id.replace(/_/g, '-') + '.webp' : '';
+        const card = document.createElement('div'); card.className = 'thp-card' + (on === it.id ? ' on' : '');
+        const pic = document.createElement('button'); pic.type = 'button'; pic.className = 'thp-pic';
+        if(img) pic.style.backgroundImage = "url('" + img + "')"; else pic.textContent = 'Classic';
+        const name = document.createElement('b'); name.textContent = it.name;
+        const act = document.createElement('button'); act.type = 'button'; act.className = 'thp-act';
+        act.textContent = on === it.id ? '✓ Selected' : has ? 'Select' : 'Buy · 💎 ' + Number(it.price).toLocaleString('en-US');
+        act.disabled = on === it.id;
+        act.onclick = () => has ? pickTheme(it.id) : buyTheme(it);
+        pic.onclick = () => { if(img) previewTheme(img, act); };
+        card.append(pic, name, act); grid.appendChild(card);
+      });
+      if(isOfficialRoom){     // the Official Room can still use its own uploaded picture (shown with Classic)
+        const up = document.createElement('button'); up.type = 'button'; up.className = 'thp-act'; up.textContent = 'Upload my own picture';
+        up.onclick = async () => { await pickTheme(''); ov.remove(); document.getElementById('theme-pic-input').click(); };
+        grid.appendChild(up);
+      }
+    }catch(e){ grid.textContent = 'Could not load. Close and try again.'; }
+  }
+  function previewTheme(img, act){       // whole screen, with the same Buy / Select button
+    const v = document.createElement('div'); v.className = 'thp-view'; v.style.backgroundImage = "url('" + img + "')";
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'thp-close'; x.textContent = '✕'; x.onclick = () => v.remove();
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'thp-act'; b.textContent = act.textContent; b.disabled = act.disabled;
+    b.onclick = () => { v.remove(); act.onclick(); };
+    v.append(x, b); document.body.appendChild(v);
+  }
+  async function buyTheme(it){
+    if(!confirm('Buy "' + it.name + '" for ' + Number(it.price).toLocaleString('en-US') + ' diamonds?')) return;
+    const r = await supabaseClient.rpc('buy_shop_item', { p_item: it.id });
+    if(r && r.error){ showToast(r.error.message); return; }
+    await pickTheme(it.id);             // bought: put it on the room at once
+  }
+  async function pickTheme(id){
+    const r = await supabaseClient.rpc('set_theme', { p_kind: 'room', p_item: id || null });
+    if(r && r.error){ showToast(r.error.message); return; }
+    await applyRoomTheme();
+    try{ if(themeChan) themeChan.send({ type:'broadcast', event:'theme', payload:{} }); }catch(e){}
+    showToast('Room theme changed');
+    if(document.getElementById('thp')) openThemePicker();
   }
 
   function tile(icon, label){ return '<i>' + icon + '</i><span>' + label + '</span>'; }
@@ -2177,7 +2234,7 @@ html, body{ overscroll-behavior-y: contain; }
     renderAnnounceBox();   // the pencil depends on who the owner is
     if(renameBtn) renameBtn.style.display = canCustomizeRoom ? 'flex' : 'none';
     if(manageBtn) manageBtn.style.display = isStaff() ? 'flex' : 'none';
-    if(themeBtn) themeBtn.innerHTML = isOfficialRoom ? tile('🖼️', 'Room theme') : tile('🔒', 'Room theme');
+    if(themeBtn) themeBtn.innerHTML = tile('🖼️', 'Room theme');
   }
 
   function applyThemeBackground(url){
@@ -2201,12 +2258,23 @@ html, body{ overscroll-behavior-y: contain; }
     box.classList.toggle('show', !!text || owner);
   }
   // Room theme: the one the room's owner ticked in the Shop, seen by everybody in the room
+  let shopTheme = '';
+  function paintShopTheme(){
+    document.querySelector('.phone').style.background = "linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url('" + shopTheme.replace(/_/g, '-') + ".webp') center / 100% 100% no-repeat";
+  }
+  function paintRoomLook(room){        // the room's look: bought theme first, else its own / default picture
+    if(shopTheme){ paintShopTheme(); return; }
+    const themeUrl = room.theme_url || (!room.is_official ? defaultRoomThemeUrl : null);
+    if(themeUrl) applyThemeBackground(themeUrl);
+    else document.querySelector('.phone').style.background = '';
+  }
   async function applyRoomTheme(){
     try{
       const r = await supabaseClient.rpc('theme_of', { p_user: roomOwnerId });
       const id = r && r.data && r.data.room, el = document.querySelector('.phone');
       if(!r || r.error || !el) return;
-      el.style.background = !id ? '' : "linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)), url('" + id.replace(/_/g, '-') + ".webp') center / 100% 100% no-repeat";
+      const had = shopTheme; shopTheme = id || '';
+      if(shopTheme) paintShopTheme(); else if(had && lastRoom) paintRoomLook(lastRoom);
     }catch(e){}
   }
   // The owner ticks another theme: everybody in the room changes at once. The 30 s check is for a missed signal.
@@ -2247,9 +2315,7 @@ html, body{ overscroll-behavior-y: contain; }
     if(room) applyBanner(room);
     if(room?.picture_url) applyRoomPicture(room.picture_url);
     // Own theme wins; user rooms without one show the default theme; the Official Room keeps its plain look.
-    const themeUrl = room?.theme_url || (room && !room.is_official ? defaultRoomThemeUrl : null);
-    if(themeUrl) applyThemeBackground(themeUrl);
-    else if(room) document.querySelector('.phone').style.background = '';
+    if(room) paintRoomLook(room);        // every room refresh used to wipe the bought theme here
     if(room?.name) { document.getElementById('room-title-display').textContent = room.name; runTitle(); }
     if(room?.id) document.getElementById('room-id-display').textContent = 'ID: ' + room.id;
     refreshRoomProfile();

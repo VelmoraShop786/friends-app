@@ -1479,7 +1479,7 @@
     const themes = (kind, title) => '<h3 class="sh-head">' + title + '</h3>' +
       [{ id:'', name:'Classic', description:'Free for everyone', price:0 }].concat(items.filter(i => i.kind === kind)).map(it => {
         const has = !it.id || owned.indexOf(it.id) >= 0, on = (mine[kind] || '') === it.id;
-        const art = it.id ? '<img class="sh-thumb" alt="" src="' + lkEsc(it.id.replace(/_/g, '-')) + '.webp">' : icon;
+        const art = it.id ? '<img class="sh-thumb" alt="Preview" src="' + lkEsc(it.id.replace(/_/g, '-')) + '.webp" onclick="previewTheme(this.src)">' : icon;
         const tick = '<button type="button" class="sh-tick' + (on ? ' on' : '') + '" aria-label="Use this theme" aria-pressed="' + on + '" onclick="useTheme(\'' + kind + '\',\'' + lkEsc(it.id) + '\')">✓</button>';
         return card(it, art, has ? tick : buy(it));
       }).join('');
@@ -1491,6 +1491,12 @@
       const ch = supabaseClient.channel('theme-' + currentUser.id);
       ch.subscribe(async status => { if(status !== 'SUBSCRIBED') return; try{ await ch.send({ type: 'broadcast', event: 'theme', payload: {} }); }catch(e){} setTimeout(() => supabaseClient.removeChannel(ch), 1000); });
     }catch(e){}
+  }
+  function previewTheme(src){        // tap a theme picture: see it on the whole screen, tap again to close
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000 url("' + src + '") center / contain no-repeat;';
+    ov.innerHTML = '<span style="position:absolute;top:14px;right:18px;color:#fff;font:700 28px sans-serif;text-shadow:0 0 6px #000">✕</span>';
+    ov.onclick = () => ov.remove(); document.body.appendChild(ov);
   }
   async function useTheme(kind, id){
     const r = await supabaseClient.rpc('set_theme', { p_kind: kind, p_item: id || null });
@@ -1760,7 +1766,7 @@
     const g = document.getElementById('game-wallet'); if(g) g.innerHTML = Wallet.chips();
     const y = document.getElementById('you-wallet');
     if(y){
-      y.style.display = '';
+      y.style.display = 'block';
       const item = (kind, icon, name, val) => '<button type="button" class="mw-item" onclick="openWalletFull(\'' + kind + '\')">' + icon + '<span>' + name + '</span><b>' + Wallet.short(val) + '</b></button>';
       y.innerHTML = '<div class="pp-tag"><span>My Wallet</span></div><div class="mw-row">' + item('coins', Wallet.coinSvg, 'Coins', w.coins) + item('diamonds', Wallet.gemSvg, 'Diamonds', w.diamonds) + '</div>';
     }

@@ -296,6 +296,10 @@
   @supports (height:100dvh){ #scr-game.has-chat .board{ width:min(100%, calc(100dvh - 420px)); } }
 
   /* Golden Hawk theme */
+  /* Royal Blue board */
+  #scr-game.thm-theme_royal_blue .board.hawk{ background:#0a1a55; box-shadow:0 0 0 4px #f7d675, 0 0 0 8px #132e96, 0 0 0 10px #f7d675, 0 10px 26px rgba(0,0,0,.65); }
+  #scr-game.thm-theme_royal_blue .board.hawk .cell{ background:linear-gradient(145deg,#f7f9ff,#c2d1f5); border-color:#4a66b8; color:#1c3a9e; }
+  #scr-game.thm-theme_royal_blue .board.hawk .yard{ background:linear-gradient(145deg,#2247b8,#08164f) !important; }
   .board.hawk{ background:#8d6529; border:none; border-radius:6px; margin:10px; box-shadow:0 0 0 4px #f0cd6e, 0 0 0 8px #7a4f14, 0 10px 26px rgba(0,0,0,.65); }
   .board.hawk .cell{ background:linear-gradient(145deg,#ecc98b,#cf9f58); border:1px solid #a47638; color:#8a5a14; font-size:.8rem; }
   .board.hawk .cell .ring{ width:46%; height:46%; border-radius:50%; box-shadow:inset 0 0 0 2px rgba(255,255,255,.85); display:block; }
@@ -933,6 +937,7 @@
     try{ if(who) id = (await rpc('theme_of', { p_user: who })).game || null; }catch(e){ themeFor = null; }
     if(who !== themeFor && themeFor !== null) return;
     const el = $('scr-game');
+    el.className = el.className.replace(/ ?thm-\S+/g, '') + (id ? ' thm-' + id : '');
     el.style.background = id ? "url('" + id.replace(/_/g, '-') + ".webp') center / 100% 100% no-repeat" : '';
   }
   async function spectate(id, follow){
@@ -1155,7 +1160,7 @@
       // Golden Hawk: sand tiles, carved dark homes with a glowing coloured medallion, gold edges
       for(let s = 0; s < 4; s++){
         const [r, c] = corner[s];
-        box('bk', r, c, 6, 6, 'linear-gradient(145deg,#4d3119,#26160a)', 'border-radius:7%;box-shadow:inset 0 0 0 2px #e0b050, inset 0 0 14px #000;');
+        box('bk yard', r, c, 6, 6, 'linear-gradient(145deg,#4d3119,#26160a)', 'border-radius:7%;box-shadow:inset 0 0 0 2px #e0b050, inset 0 0 14px #000;');
         box('bk', r + .9, c + .9, 4.2, 4.2, 'radial-gradient(circle at 35% 28%, color-mix(in srgb,' + COL[s] + ' 55%, #fff) 0, ' + COL[s] + ' 48%, color-mix(in srgb,' + COL[s] + ' 55%, #000) 100%)', 'border-radius:50%;box-shadow:0 0 0 .13em #f3d27a, 0 0 .5em .15em color-mix(in srgb,' + COL[s] + ' 60%, transparent);');
         BASE[s].forEach(p => box('bk', p[0] - .55, p[1] - .55, 1.1, 1.1, 'color-mix(in srgb,' + COL[s] + ' 70%, #000)', 'border-radius:50%;box-shadow:0 0 0 .1em #f3d27a, inset 0 .1em .25em rgba(0,0,0,.6);'));
         box('bk', r + 2.62, c + 2.62, .76, .76, 'radial-gradient(circle at 35% 30%, #fff8d2, #e4b44f 60%, #9a6a1b)', 'border-radius:50%;box-shadow:0 0 0 .08em #6f4710, 0 0 .4em .1em rgba(255,235,160,.6);');
